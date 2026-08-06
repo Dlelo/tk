@@ -1,0 +1,70 @@
+<ops-spinner *ngIf="loading"></ops-spinner>
+
+<ng-container *ngIf="!loading && shipment">
+  <ops-page-header
+    [title]="shipment.reference"
+    [subtitle]="shipment.origin + ' → ' + shipment.destination"
+  >
+    <button class="btn" (click)="goToNeighbour(-1)">← Previous</button>
+    <button class="btn" (click)="goToNeighbour(1)">Next →</button>
+    <a class="btn btn-primary" [routerLink]="['/shipments', shipment.id, 'edit']">Edit</a>
+    <button class="btn btn-danger" (click)="deleteShipment()">Delete</button>
+  </ops-page-header>
+
+  <div class="detail-grid">
+    <section class="panel">
+      <h2>Shipment</h2>
+      <dl>
+        <div class="field">
+          <dt>Status</dt>
+          <dd><ops-status-badge [status]="shipment.status" /></dd>
+        </div>
+        <div class="field">
+          <dt>Priority</dt>
+          <dd class="capitalize">{{ shipment.priority }}</dd>
+        </div>
+        <div class="field">
+          <dt>Weight</dt>
+          <dd>{{ formatWeight(shipment.weightKg) }}</dd>
+        </div>
+        <div class="field">
+          <dt>ETA</dt>
+          <dd>{{ formatDate(shipment.eta) }}</dd>
+        </div>
+        <div class="field">
+          <dt>Driver</dt>
+          <dd>{{ shipment.assignedDriver || 'Unassigned' }}</dd>
+        </div>
+        <div class="field">
+          <dt>Last updated</dt>
+          <dd>{{ formatDate(shipment.lastUpdated) }}</dd>
+        </div>
+        <div class="field" *ngIf="shipment.notes">
+          <dt>Notes</dt>
+          <dd>{{ shipment.notes }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Customer</h2>
+      <ng-container *ngIf="customer">
+        <p class="customer-name">{{ customer.name }}</p>
+        <p class="muted">{{ customer.company }}</p>
+        <p class="muted">{{ customer.email }}</p>
+      </ng-container>
+      <p class="muted" *ngIf="!customer">Loading customer…</p>
+
+      <h2 class="history-title">History</h2>
+      <ul class="timeline">
+        <li *ngFor="let event of events">
+          <span class="timeline-time">{{ formatDate(event.timestamp) }}</span>
+          <div>
+            <p class="timeline-desc">{{ event.description }}</p>
+            <p class="muted">{{ event.location }}</p>
+          </div>
+        </li>
+      </ul>
+    </section>
+  </div>
+</ng-container>

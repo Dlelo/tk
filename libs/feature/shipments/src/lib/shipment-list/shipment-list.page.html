@@ -1,0 +1,78 @@
+<ops-page-header title="Shipments" subtitle="Track and manage all shipments" />
+
+<div class="toolbar">
+  <input
+    class="search"
+    type="text"
+    placeholder="Search by reference, city or customer…"
+    [formControl]="searchControl"
+  />
+  <select class="status-select" [(ngModel)]="statusFilter">
+    <option value="">All statuses</option>
+    <option *ngFor="let status of statusOptions" [value]="status">
+      {{ status }}
+    </option>
+  </select>
+  <span class="result-count">{{ filtered().length }} results</span>
+</div>
+
+<ops-spinner *ngIf="loading"></ops-spinner>
+
+<div class="table-wrap" *ngIf="!loading">
+  <table [class.compact]="compact">
+    <thead>
+      <tr>
+        <th (click)="setSort('reference')">Reference</th>
+        <th (click)="setSort('origin')">Route</th>
+        <th>Customer</th>
+        <th (click)="setSort('status')">Status</th>
+        <th (click)="setSort('weightKg')">Weight</th>
+        <th (click)="setSort('eta')">ETA</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr
+        *ngFor="let shipment of sortedShipments()"
+        [class]="rowClass(shipment)"
+        (click)="openDetail(shipment)"
+      >
+        <td>
+          <a [routerLink]="['/shipments', shipment.id]" (click)="$event.stopPropagation()">
+            {{ shipment.reference }}
+          </a>
+        </td>
+        <td>{{ shipment.origin }} → {{ shipment.destination }}</td>
+        <td>
+          <div class="customer-cell">
+            <span>{{ shipment.customerName }}</span>
+            <span class="email">{{ customerEmail(shipment) }}</span>
+          </div>
+        </td>
+        <td><ops-status-badge [status]="shipment.status" /></td>
+        <td>{{ formatWeight(shipment.weightKg) }}</td>
+        <td>{{ relativeTime(shipment.eta) }}</td>
+        <td class="row-actions">
+          <button
+            class="btn btn-ghost"
+            *ngIf="shipment.status !== 'delivered' && shipment.status !== 'cancelled'"
+            (click)="markDelivered(shipment, $event)"
+          >
+            Mark delivered
+          </button>
+          <button class="btn btn-ghost" (click)="editShipment(shipment, $event)">
+            Edit
+          </button>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="pagination">
+    <button class="btn" (click)="prevPage()" [disabled]="page === 1">Previous</button>
+    <span>Page {{ page }} of {{ totalPages() }}</span>
+    <button class="btn" (click)="nextPage()" [disabled]="page === totalPages()">
+      Next
+    </button>
+  </div>
+</div>

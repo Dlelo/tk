@@ -1,0 +1,69 @@
+.settings-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.panel {
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #e2e8f0);
+  border-radius: 10px;
+  padding: 20px;
+
+  h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 16px;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    margin-bottom: 14px;
+  }
+
+  label.checkbox {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    font-weight: 400;
+    font-size: 14px;
+  }
+
+  input:not([type='checkbox']),
+  select {
+    padding: 9px 11px;
+    border: 1px solid var(--border, #cbd5e1);
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 400;
+  }
+}
+
+.muted {
+  color: #94a3b8;
+  font-size: 13px;
+}
+
+.actions {
+  margin-top: 18px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.banner {
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 14px;
+  font-size: 14px;
+}
+
+.banner-success {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}

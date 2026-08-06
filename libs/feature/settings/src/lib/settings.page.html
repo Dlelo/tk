@@ -1,0 +1,53 @@
+<ops-page-header
+  title="Profile & Settings"
+  subtitle="Manage your account and workspace preferences"
+/>
+
+<div class="banner banner-success" *ngIf="saved">Settings saved.</div>
+
+<div class="settings-grid">
+  <section class="panel">
+    <h2>Profile</h2>
+    <label>
+      Display name
+      <input type="text" [(ngModel)]="model.displayName" />
+    </label>
+    <label>
+      Email
+      <input type="text" [(ngModel)]="model.email" />
+    </label>
+    <p class="muted" *ngIf="authService.currentUser() as user">
+      Signed in as {{ user.email }} ({{ user.role }})
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Workspace</h2>
+    <label>
+      Theme
+      <select
+        [ngModel]="model.theme"
+        (ngModelChange)="onThemeChange($event)"
+      >
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <label>
+      Auto-refresh interval (seconds)
+      <input type="number" [(ngModel)]="model.refreshIntervalSeconds" />
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" [(ngModel)]="model.compactTables" />
+      Compact tables
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" [(ngModel)]="model.notificationsEnabled" />
+      Email notifications
+    </label>
+  </section>
+</div>
+
+<div class="actions">
+  <button class="btn btn-primary" (click)="onSave()">Save settings</button>
+</div>

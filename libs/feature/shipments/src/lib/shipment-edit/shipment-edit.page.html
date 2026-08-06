@@ -1,0 +1,84 @@
+<ops-page-header title="Edit shipment" [subtitle]="shipmentId">
+  <a class="btn" [routerLink]="['/shipments', shipmentId]">Cancel</a>
+</ops-page-header>
+
+@if (saved) {
+  <div class="banner banner-success">Shipment saved successfully.</div>
+}
+
+@if (loading) {
+  <ops-spinner />
+} @else {
+  <form class="panel edit-form" [formGroup]="form" (ngSubmit)="onSave()">
+    <div class="form-grid">
+      <label>
+        Reference
+        <input type="text" formControlName="reference" />
+      </label>
+
+      <label>
+        Customer
+        <input type="text" formControlName="customerName" />
+        @if (form.controls.customerName.hasError('unknownCustomer')) {
+          <span class="field-error">Customer not found</span>
+        }
+      </label>
+
+      <label>
+        Origin
+        <input type="text" formControlName="origin" />
+        @if (form.controls.origin.touched && form.controls.origin.hasError('required')) {
+          <span class="field-error">Origin is required</span>
+        }
+      </label>
+
+      <label>
+        Destination
+        <input type="text" formControlName="destination" />
+      </label>
+
+      <label>
+        Status
+        <select formControlName="status">
+          @for (status of statusOptions; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Priority
+        <select formControlName="priority">
+          <option value="low">Low</option>
+          <option value="standard">Standard</option>
+          <option value="high">High</option>
+          <option value="express">Express</option>
+        </select>
+      </label>
+
+      <label>
+        ETA
+        <input type="date" formControlName="eta" />
+      </label>
+
+      <label>
+        Weight (kg)
+        <input type="text" formControlName="weightKg" />
+      </label>
+
+      <label>
+        Assigned driver
+        <input type="text" formControlName="assignedDriver" />
+      </label>
+
+      <label class="full-width">
+        Notes
+        <textarea rows="3" formControlName="notes"></textarea>
+      </label>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">Save changes</button>
+    </div>
+  </form>
+}
