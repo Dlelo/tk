@@ -11,13 +11,17 @@ import { AuthService, SettingsService } from '@ops/data-access';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly settingsService = inject(SettingsService);
-  private readonly router = inject(Router);
+  protected readonly router = inject(Router);
 
   constructor() {
     effect(() => {
       const theme = this.settingsService.settings().theme;
       document.body.classList.toggle('theme-dark', theme === 'dark');
     });
+
+    if (!this.auth.currentUser() && this.router.url !== '/login') {
+      this.router.navigate(['/login']);
+    }
   }
 
   logout(): void {

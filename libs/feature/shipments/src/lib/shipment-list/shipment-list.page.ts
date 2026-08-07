@@ -1,151 +1,386 @@
-import { Component, computed, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router, RouterLink } from '@angular/router';
-import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import { Customer, Shipment, ShipmentsService } from '@ops/data-access';
-import { PageHeader, Spinner, StatusBadge } from '@ops/ui';
-import { formatWeight, relativeTime } from '@ops/util';
-import { STATUS_OPTIONS } from '../../../../../data-access/src/lib/mock-data';
+import {
+  FormControl,
+  ReactiveFormsModule,
+} from '@angular/forms';
+
+import {
+  debounceTime,
+  distinctUntilChanged,
+  fromEvent,
+  startWith,
+} from 'rxjs';
+
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+
+import {
+  Customer,
+  Shipment,
+  ShipmentsService,
+} from '@ops/data-access';
+
+import {
+  PageHeader,
+  Spinner,
+  StatusBadge,
+} from '@ops/ui';
+
+import {
+  formatWeight,
+  relativeTime,
+} from '@ops/util';
+
+import {
+  STATUS_OPTIONS,
+} from '../../../../../data-access/src/lib/mock-data';
 
 @Component({
   selector: 'ops-shipment-list-page',
+
+  changeDetection: ChangeDetectionStrategy.OnPush,
+
   imports: [
     CommonModule,
-    FormsModule,
     ReactiveFormsModule,
     RouterLink,
     PageHeader,
     Spinner,
     StatusBadge,
   ],
+
   templateUrl: './shipment-list.page.html',
+
   styleUrl: './shipment-list.page.scss',
 })
 export class ShipmentListPage implements OnInit {
-  private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
-  protected readonly shipmentsService = inject(ShipmentsService);
+  private readonly http = inject(HttpClient);
+  private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly searchControl = new FormControl('', { nonNullable: true });
-  protected readonly statusOptions = STATUS_OPTIONS;
+  protected readonly shipmentsService =
+    inject(ShipmentsService);
 
-  protected statusFilter = '';
-  protected sortField: keyof Shipment = 'eta';
-  protected sortAsc = true;
-  protected page = 1;
+  protected readonly searchControl =
+    new FormControl('', {
+      nonNullable: true,
+    });
+
+  protected readonly statusOptions =
+    STATUS_OPTIONS;
+
   protected readonly pageSize = 25;
-  protected compact = false;
 
-  protected shipments: Shipment[] = [];
-  protected customers: Customer[] = [];
-  protected loading = false;
+  protected readonly page =
+    signal(1);
 
-  protected readonly formatWeight = formatWeight;
-  protected readonly relativeTime = relativeTime;
+  protected readonly statusFilter =
+    signal('');
 
-  // Filtered view of the current result set.
-  protected readonly filtered = computed(() =>
-    this.shipmentsService
-      .shipments()
-      .filter((s) => !this.statusFilter || s.status === this.statusFilter)
-  );
+  protected readonly sortField =
+    signal<keyof Shipment>('eta');
+
+  protected readonly sortAsc =
+    signal(true);
+
+
+  protected readonly compact =
+    signal(false);
+
+  protected readonly customers =
+    signal<Customer[]>([]);
+
+
+  protected readonly loading =
+    this.shipmentsService.loading;
+
+  protected readonly formatWeight =
+    formatWeight;
+
+  protected readonly relativeTime =
+    relativeTime;
+
+  protected readonly customerMap =
+    computed(() => {
+      return new Map(
+        this.customers().map(customer => [
+          customer.id,
+          customer.email,
+        ])
+      );
+    });
+
+  protected readonly filtered =
+    computed(() => {
+      const shipments =
+        this.shipmentsService.shipments();
+
+      const status =
+        this.statusFilter();
+
+      if (!status) {
+        return shipments;
+      }
+
+      return shipments.filter(
+        shipment =>
+          shipment.status === status
+      );
+    });
+
+  protected readonly sorted =
+    computed(() => {
+      const shipments =
+        this.filtered();
+
+      const field =
+        this.sortField();
+
+      const direction =
+        this.sortAsc()
+          ? 1
+          : -1;
+
+      return [...shipments].sort(
+        (a, b) => {
+          const first = a[field];
+          const second = b[field];
+
+          if (
+            typeof first === 'number' &&
+            typeof second === 'number'
+          ) {
+            return (
+              (first - second) *
+              direction
+            );
+          }
+          return String(first ?? '')
+            .localeCompare(
+              String(second ?? ''),
+              undefined,
+              {
+                numeric: true,
+                sensitivity: 'base',
+              }
+            ) * direction;
+        }
+      );
+    });
+
+  protected readonly paginated =
+    computed(() => {
+      const currentPage =
+        this.page();
+
+      const start =
+        (currentPage - 1) *
+        this.pageSize;
+
+      return this.sorted().slice(
+        start,
+        start + this.pageSize
+      );
+    });
+
+protected readonly currentPageCount = computed(() =>
+  this.paginated().length
+);
+
+  protected readonly resultCount =
+    computed(() =>
+      this.filtered().length
+    );
+
+  protected readonly totalPages =
+    computed(() => {
+      const count =
+        this.filtered().length;
+
+      return Math.max(
+        1,
+        Math.ceil(
+          count / this.pageSize
+        )
+      );
+    });
 
   ngOnInit(): void {
-    this.fetch('');
-    this.http.get<Customer[]>('/api/customers').subscribe((c) => {
-      this.customers = c;
-    });
-    this.searchControl.valueChanges.subscribe((q) => {
-      this.fetch(q);
-    });
-    window.addEventListener('resize', this.onResize);
+    this.loadShipments();
+    this.loadCustomers();
+    this.setupSearch();
+    this.setupResize();
   }
 
-  private fetch(q: string): void {
-    this.loading = true;
+  private loadShipments(): void {
+    this.shipmentsService.loadShipments();
+    this.page.set(1);
+  }
+
+  private loadCustomers(): void {
     this.http
-      .get<Shipment[]>('/api/shipments', { params: q ? { q } : {} })
-      .subscribe((list) => {
-        this.shipments = list;
-        this.loading = false;
-        this.page = 1;
+      .get<Customer[]>('/api/customers')
+      .pipe(
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe({
+        next: customers =>
+          this.customers.set(customers),
+
+        error: error =>
+          console.error(
+            'Failed to load customers',
+            error
+          ),
       });
   }
 
-  private onResize = () => {
-    this.compact = window.innerWidth < 1100;
-  };
+  private setupSearch(): void {
+    this.searchControl.valueChanges
+      .pipe(
+        startWith(''),
+        debounceTime(300),
+        distinctUntilChanged(),
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
+      .subscribe(query => {
+        this.page.set(1);
 
-  sortedShipments(): Shipment[] {
-    const filtered = this.shipments.filter(
-      (s) => !this.statusFilter || s.status === this.statusFilter
-    );
-    const sorted = [...filtered].sort((a, b) => {
-      const av = a[this.sortField];
-      const bv = b[this.sortField];
-      const cmp = String(av).localeCompare(String(bv));
-      return this.sortAsc ? cmp : -cmp;
-    });
-    return sorted.slice((this.page - 1) * this.pageSize, this.page * this.pageSize);
+        this.shipmentsService
+          .searchShipments(query);
+      });
   }
 
-  totalResults(): number {
-    return this.shipments.filter(
-      (s) => !this.statusFilter || s.status === this.statusFilter
-    ).length;
+  private setupResize(): void {
+    fromEvent(window, 'resize')
+      .pipe(
+        startWith(null),
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
+      .subscribe(() => {
+        this.compact.set(
+          window.innerWidth < 1100
+        );
+      });
   }
 
-  totalPages(): number {
-    return Math.max(1, Math.ceil(this.totalResults() / this.pageSize));
+  protected onStatusChange(
+    event: Event
+  ): void {
+    const value =
+      (
+        event.target as HTMLSelectElement
+      ).value;
+
+    this.statusFilter.set(value);
+    this.page.set(1);
   }
 
-  customerEmail(shipment: Shipment): string {
-    for (const customer of this.customers) {
-      if (customer.id === shipment.customerId) {
-        return customer.email;
-      }
+  protected setSort(
+    field: keyof Shipment
+  ): void {
+    if (this.sortField() === field) {
+      this.sortAsc.update(
+        value => !value
+      );
+    } else {
+      this.sortField.set(field);
+      this.sortAsc.set(true);
     }
-    return '—';
+    this.page.set(1);
   }
 
-  rowClass(shipment: Shipment): string {
-    const eta = new Date(shipment.eta).getTime();
+  protected customerEmail(
+    shipment: Shipment
+  ): string {
+    return (
+      this.customerMap()
+        .get(shipment.customerId)
+      ?? '—'
+    );
+  }
+
+  protected rowClass(
+    shipment: Shipment
+  ): string {
+    const eta =
+      new Date(
+        shipment.eta
+      ).getTime();
+
     const overdue =
       eta < Date.now() &&
       shipment.status !== 'delivered' &&
       shipment.status !== 'cancelled';
-    return overdue ? 'row-overdue' : '';
+
+    return overdue
+      ? 'row-overdue'
+      : '';
   }
 
-  setSort(field: keyof Shipment): void {
-    if (this.sortField === field) {
-      this.sortAsc = !this.sortAsc;
-    } else {
-      this.sortField = field;
-      this.sortAsc = true;
-    }
-  }
-
-  markDelivered(shipment: Shipment, event: Event): void {
+  protected markDelivered(
+    shipment: Shipment,
+    event: Event
+  ): void {
     event.stopPropagation();
-    this.shipmentsService.markDelivered(shipment);
+
+    this.shipmentsService
+      .markDelivered(shipment);
   }
 
-  editShipment(shipment: Shipment, event: Event): void {
+  protected editShipment(
+    shipment: Shipment,
+    event: Event
+  ): void {
     event.stopPropagation();
-    this.router.navigate(['/shipments', shipment.id, 'edit']);
+
+    this.router.navigate([
+      '/shipments',
+      shipment.id,
+      'edit',
+    ]);
   }
 
-  openDetail(shipment: Shipment): void {
-    this.router.navigate(['/shipments', shipment.id]);
+  protected openDetail(
+    shipment: Shipment
+  ): void {
+    this.router.navigate([
+      '/shipments',
+      shipment.id,
+    ]);
   }
 
-  prevPage(): void {
-    if (this.page > 1) this.page--;
+  protected prevPage(): void {
+    this.page.update(
+      currentPage =>
+        Math.max(
+          1,
+          currentPage - 1
+        )
+    );
   }
 
-  nextPage(): void {
-    if (this.page < this.totalPages()) this.page++;
+  protected nextPage(): void {
+    this.page.update(
+      currentPage =>
+        Math.min(
+          this.totalPages(),
+          currentPage + 1
+        )
+    );
   }
 }

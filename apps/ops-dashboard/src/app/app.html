@@ -1,32 +1,32 @@
 @if (auth.currentUser(); as user) {
-  <div class="layout">
-    <aside class="sidebar">
-      <div class="brand">
-        <span class="brand-mark">▣</span>
-        Company Logistics
-      </div>
-      <nav>
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-          Dashboard
-        </a>
-        <a routerLink="/shipments" routerLinkActive="active">Shipments</a>
-        <a routerLink="/settings" routerLinkActive="active">Settings</a>
-      </nav>
-      <div class="sidebar-footer">
-        <div class="user-chip">
-          <span class="avatar">{{ user.name.charAt(0) }}</span>
-          <div>
-            <div class="user-name">{{ user.name }}</div>
-            <div class="user-role">{{ user.role }}</div>
-          </div>
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">▣</span>
+      Company Logistics
+    </div>
+    <nav>
+      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        Dashboard
+      </a>
+      <a routerLink="/shipments" routerLinkActive="active">Shipments</a>
+      <a routerLink="/settings" routerLinkActive="active">Settings</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <span class="avatar">{{ user.name.charAt(0) }}</span>
+        <div>
+          <div class="user-name">{{ user.name }}</div>
+          <div class="user-role">{{ user.role }}</div>
         </div>
-        <button class="btn btn-ghost" (click)="logout()">Sign out</button>
       </div>
-    </aside>
-    <main class="content">
-      <router-outlet />
-    </main>
-  </div>
+      <button class="btn btn-ghost" (click)="logout()">Sign out</button>
+    </div>
+  </aside>
+  <main class="content">
+    <router-outlet />
+  </main>
+</div>
 } @else {
-  <router-outlet />
+<router-outlet />
 }

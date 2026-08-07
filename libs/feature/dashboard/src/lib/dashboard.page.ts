@@ -4,10 +4,11 @@ import { Router } from '@angular/router';
 import { DashboardStats, ShipmentsService } from '@ops/data-access';
 import { KpiCard, KpiData, PageHeader, Spinner, StatusBadge } from '@ops/ui';
 import { formatWeight } from '@ops/util';
+import { DatePipe } from '@angular/common';
 
 @Component({
   selector: 'ops-dashboard-page',
-  imports: [KpiCard, PageHeader, Spinner, StatusBadge],
+  imports: [KpiCard, PageHeader, Spinner, StatusBadge, DatePipe],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
 })
@@ -25,6 +26,13 @@ export class DashboardPage implements OnInit {
     [...this.shipmentsService.shipments()]
       .sort((a, b) => b.lastUpdated.localeCompare(a.lastUpdated))
       .slice(0, 6)
+  );
+
+  protected readonly delayedShipments = computed(() =>
+    [...this.shipmentsService.shipments()]
+      .filter((shipment) => shipment.status.toLowerCase() === 'delayed')
+      .sort((a, b) => new Date(a.eta).getTime() - new Date(b.eta).getTime())
+      .slice(0, 5)
   );
 
   constructor() {
@@ -76,33 +84,36 @@ export class DashboardPage implements OnInit {
     }
   }
 
-  getDelayedShipments() {
-    return this.shipmentsService
-      .shipments()
-      .filter((s) => s.status === 'delayed')
-      .sort((a, b) => new Date(a.eta).getTime() - new Date(b.eta).getTime());
-  }
+  protected readonly statusBreakdown = computed(() => {
 
-  statusBreakdown(): { status: string; count: number; pct: number }[] {
-    const all = this.shipmentsService.shipments();
-    const statuses = ['pending', 'in-transit', 'delivered', 'delayed', 'cancelled'];
-    const result: { status: string; count: number; pct: number }[] = [];
-    for (const status of statuses) {
-      let count = 0;
-      for (const shipment of all) {
-        if (shipment.status === status) {
-          count++;
-        }
-      }
-      result.push({
+    const shipments = this.shipmentsService.shipments();
+
+    const statuses = [
+      'pending',
+      'in-transit',
+      'delivered',
+      'delayed',
+      'cancelled'
+    ];
+
+    return statuses.map(status => {
+
+      const count = shipments.filter(
+        s => s.status === status
+      ).length;
+
+
+      return {
         status,
         count,
-        pct: all.length ? Math.round((count / all.length) * 100) : 0,
-      });
-    }
-    return result;
-  }
+        pct: shipments.length
+          ? Math.round((count / shipments.length) * 100)
+          : 0
+      };
 
+    });
+
+  });
   timeAgo(iso: string): string {
     const diff = Date.now() - new Date(iso).getTime();
     const hours = Math.floor(diff / 3600000);

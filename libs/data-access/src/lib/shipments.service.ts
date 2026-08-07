@@ -21,19 +21,30 @@ export class ShipmentsService {
   readonly delayedCount = computed(
     () => this._shipments().filter((s) => s.status === 'delayed').length
   );
-
-  /** Emits whenever a shipment is changed locally. */
   readonly updates$ = new Subject<Shipment>();
 
   private readonly detailCache = new Map<string, Shipment>();
-  loading = false;
+
+  private readonly _loading = signal(false);
+
+  readonly loading = this._loading.asReadonly();
+
+  private _allShipments: Shipment[] = [];
 
   loadShipments(): void {
-    this.loading = true;
-    this.http.get<Shipment[]>('/api/shipments').subscribe((list) => {
-      this._shipments.set(list);
-      this.loading = false;
-    });
+    this._loading.set(true);
+    this.http
+      .get<Shipment[]>('/api/shipments')
+      .subscribe({
+        next: (list) => {
+          this._shipments.set(list);
+          this._allShipments = list;
+          this._loading.set(false);
+        },
+        error: () => {
+          this._loading.set(false);
+        }
+      });
   }
 
   getShipments(query: { q?: string; status?: string }): Observable<Shipment[]> {
@@ -43,6 +54,22 @@ export class ShipmentsService {
     return this.http.get<Shipment[]>('/api/shipments', { params });
   }
 
+  searchShipments(query: string): void {
+  if (!query || query.trim() === '') {
+    this._shipments.set(this._allShipments);
+    return;
+  }
+  
+  const searchTerm = query.toLowerCase().trim();
+  const filtered = this._allShipments.filter(shipment =>
+    shipment.reference.toLowerCase().includes(searchTerm) ||
+    shipment.origin.toLowerCase().includes(searchTerm) ||
+    shipment.destination.toLowerCase().includes(searchTerm) ||
+    shipment.customerName.toLowerCase().includes(searchTerm)
+  );
+  
+  this._shipments.set(filtered);
+}
   getShipmentById(id: string): Observable<Shipment> {
     const cached = this.detailCache.get(id);
     if (cached) {
@@ -66,6 +93,7 @@ export class ShipmentsService {
     this._shipments.set(this._shipments());
     this.updates$.next(shipment);
   }
+
 
   deleteShipment(id: string): void {
     if (!window.confirm('Delete this shipment? This cannot be undone.')) {

@@ -25,7 +25,7 @@ import { AuthService } from '@ops/data-access';
           <input type="password" formControlName="password" autocomplete="current-password" />
         </label>
 
-        <button class="btn btn-primary" type="submit" [disabled]="submitting()">
+        <button class="btn btn-primary sign-in-button" type="submit" [disabled]="submitting()">
           {{ submitting() ? 'Signing in…' : 'Sign in' }}
         </button>
         <p class="hint">Demo: any email, password of 4+ characters.</p>
@@ -49,6 +49,11 @@ import { AuthService } from '@ops/data-access';
       flex-direction: column;
       gap: 14px;
     }
+      .sign-in-button{
+        display:flex;
+        justify-content:center;
+        text-align:center;
+      }
     h1 {
       margin: 0;
       font-size: 20px;
