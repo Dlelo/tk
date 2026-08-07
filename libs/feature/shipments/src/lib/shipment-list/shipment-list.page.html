@@ -49,6 +49,9 @@
               <span class="sort-indicator" *ngIf="sortField() === 'reference'">
                 {{ sortAsc() ? '↑' : '↓' }}
               </span>
+              <span class="sort-hint" *ngIf="sortField() !== 'reference'">
+                ↕
+              </span>
             </span>
           </th>
           <th scope="col" (click)="setSort('origin')">
@@ -57,16 +60,30 @@
               <span class="sort-indicator" *ngIf="sortField() === 'origin'">
                 {{ sortAsc() ? '↑' : '↓' }}
               </span>
+              <span class="sort-hint" *ngIf="sortField() !== 'origin'">
+                ↕
+              </span>
             </span>
           </th>
-          <th scope="col">
-            Customer
+          <th scope="col" (click)="setSort('customerName')">
+            <span class="th-content">
+              Customer
+              <span class="sort-indicator" *ngIf="sortField() === 'customerName'">
+                {{ sortAsc() ? '↑' : '↓' }}
+              </span>
+              <span class="sort-hint" *ngIf="sortField() !== 'customerName'">
+                ↕
+              </span>
+            </span>
           </th>
           <th scope="col" (click)="setSort('status')">
             <span class="th-content">
               Status
               <span class="sort-indicator" *ngIf="sortField() === 'status'">
                 {{ sortAsc() ? '↑' : '↓' }}
+              </span>
+              <span class="sort-hint" *ngIf="sortField() !== 'status'">
+                ↕
               </span>
             </span>
           </th>
@@ -76,17 +93,23 @@
               <span class="sort-indicator" *ngIf="sortField() === 'weightKg'">
                 {{ sortAsc() ? '↑' : '↓' }}
               </span>
+              <span class="sort-hint" *ngIf="sortField() !== 'weightKg'">
+                ↕
+              </span>
             </span>
           </th>
+
           <th scope="col" (click)="setSort('eta')">
             <span class="th-content">
               ETA
               <span class="sort-indicator" *ngIf="sortField() === 'eta'">
                 {{ sortAsc() ? '↑' : '↓' }}
               </span>
+              <span class="sort-hint" *ngIf="sortField() !== 'eta'">
+                ↕
+              </span>
             </span>
           </th>
-
           <th scope="col" class="actions-header">
             Actions
           </th>
@@ -95,7 +118,6 @@
       </thead>
 
       <tbody>
-
         <tr *ngFor="let shipment of paginated()" [class]="rowClass(shipment)" (click)="openDetail(shipment)">
           <td [title]="shipment.reference">
             <a [routerLink]="[

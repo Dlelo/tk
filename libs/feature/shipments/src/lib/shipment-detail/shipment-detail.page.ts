@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -12,6 +12,7 @@ import { PageHeader, Spinner, StatusBadge } from '@ops/ui';
 
 @Component({
   selector: 'ops-shipment-detail-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, RouterLink, PageHeader, Spinner, StatusBadge],
   templateUrl: './shipment-detail.page.html',
   styleUrl: './shipment-detail.page.scss',

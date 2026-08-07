@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import {
   FormControl,
   ReactiveFormsModule,
@@ -65,6 +65,7 @@ import {
 })
 export class ShipmentListPage implements OnInit {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -93,13 +94,11 @@ export class ShipmentListPage implements OnInit {
   protected readonly sortAsc =
     signal(true);
 
-
   protected readonly compact =
     signal(false);
 
   protected readonly customers =
     signal<Customer[]>([]);
-
 
   protected readonly loading =
     this.shipmentsService.loading;
@@ -153,17 +152,37 @@ export class ShipmentListPage implements OnInit {
 
       return [...shipments].sort(
         (a, b) => {
-          const first = a[field];
-          const second = b[field];
+          let first = a[field];
+          let second = b[field];
 
-          if (
-            typeof first === 'number' &&
-            typeof second === 'number'
-          ) {
-            return (
-              (first - second) *
-              direction
-            );
+          if (field === 'eta') {
+            const dateA = new Date(first as string).getTime();
+            const dateB = new Date(second as string).getTime();
+            return (dateA - dateB) * direction;
+          }
+
+          if (field === 'weightKg') {
+            const weightA = first as number || 0;
+            const weightB = second as number || 0;
+            return (weightA - weightB) * direction;
+          }
+
+          if (field === 'customerName') {
+            const nameA = (a.customerName || '').toLowerCase();
+            const nameB = (b.customerName || '').toLowerCase();
+            return nameA.localeCompare(nameB) * direction;
+          }
+
+          if (field === 'reference') {
+            return String(first ?? '')
+              .localeCompare(
+                String(second ?? ''),
+                undefined,
+                {
+                  numeric: true,
+                  sensitivity: 'base',
+                }
+              ) * direction;
           }
           return String(first ?? '')
             .localeCompare(
@@ -193,9 +212,9 @@ export class ShipmentListPage implements OnInit {
       );
     });
 
-protected readonly currentPageCount = computed(() =>
-  this.paginated().length
-);
+  protected readonly currentPageCount = computed(() =>
+    this.paginated().length
+  );
 
   protected readonly resultCount =
     computed(() =>
@@ -215,16 +234,69 @@ protected readonly currentPageCount = computed(() =>
       );
     });
 
+  protected readonly urlParams = computed(() => {
+    const params: Record<string, string> = {};
+
+    const page = this.page();
+    const sort = this.sortField();
+    const order = this.sortAsc() ? 'asc' : 'desc';
+    const status = this.statusFilter();
+    const search = this.searchControl.value;
+    
+    if (page !== 1) params['page'] = String(page);
+    if (sort !== 'eta') params['sort'] = sort;
+    if (order !== 'asc') params['order'] = order;
+    if (status) params['status'] = status;
+    if (search) params['search'] = search;
+
+    return params;
+  });
+
   ngOnInit(): void {
+    this.loadStateFromUrl();
     this.loadShipments();
     this.loadCustomers();
     this.setupSearch();
     this.setupResize();
   }
 
+  private loadStateFromUrl(): void {
+    const params = this.route.snapshot.queryParams;
+
+    if (params['sort']) {
+      this.sortField.set(params['sort'] as keyof Shipment);
+    }
+
+    if (params['order']) {
+      this.sortAsc.set(params['order'] === 'asc');
+    }
+
+    if (params['status']) {
+      this.statusFilter.set(params['status']);
+    }
+
+    if (params['page']) {
+      this.page.set(parseInt(params['page'], 10));
+    }
+
+    if (params['search']) {
+      this.searchControl.setValue(params['search']);
+    }
+  }
+
+  private updateUrl(): void {
+    const params = this.urlParams();
+
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: params,
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   private loadShipments(): void {
     this.shipmentsService.loadShipments();
-    this.page.set(1);
   }
 
   private loadCustomers(): void {
@@ -257,9 +329,8 @@ protected readonly currentPageCount = computed(() =>
       )
       .subscribe(query => {
         this.page.set(1);
-
-        this.shipmentsService
-          .searchShipments(query);
+        this.shipmentsService.searchShipments(query);
+        this.updateUrl();
       });
   }
 
@@ -288,6 +359,7 @@ protected readonly currentPageCount = computed(() =>
 
     this.statusFilter.set(value);
     this.page.set(1);
+    this.updateUrl();
   }
 
   protected setSort(
@@ -302,6 +374,7 @@ protected readonly currentPageCount = computed(() =>
       this.sortAsc.set(true);
     }
     this.page.set(1);
+    this.updateUrl();
   }
 
   protected customerEmail(
@@ -372,6 +445,7 @@ protected readonly currentPageCount = computed(() =>
           currentPage - 1
         )
     );
+    this.updateUrl();
   }
 
   protected nextPage(): void {
@@ -382,5 +456,6 @@ protected readonly currentPageCount = computed(() =>
           currentPage + 1
         )
     );
+    this.updateUrl();
   }
 }

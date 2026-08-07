@@ -1,4 +1,4 @@
-import { Component, effect, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
@@ -15,6 +15,7 @@ import { PageHeader, Spinner } from '@ops/ui';
 
 @Component({
   selector: 'ops-shipment-edit-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, PageHeader, Spinner],
   templateUrl: './shipment-edit.page.html',
   styleUrl: './shipment-edit.page.scss',
@@ -93,8 +94,8 @@ export class ShipmentEditPage implements OnInit {
     this.saved = true;
     const payload = this.form.value as Partial<Shipment>;
     this.shipmentsService.updateShipment(this.shipmentId, payload).subscribe({
-      next: () => {},
-      error: () => {},
+      next: () => { },
+      error: () => { },
     });
     setTimeout(() => {
       this.router.navigate(['/shipments', this.shipmentId]);

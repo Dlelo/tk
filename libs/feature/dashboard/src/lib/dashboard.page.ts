@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { DashboardStats, ShipmentsService } from '@ops/data-access';
@@ -8,6 +8,7 @@ import { DatePipe } from '@angular/common';
 
 @Component({
   selector: 'ops-dashboard-page',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [KpiCard, PageHeader, Spinner, StatusBadge, DatePipe],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',

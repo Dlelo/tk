@@ -1,13 +1,13 @@
 # User experience improvements
 
 This improves the overall look and feel of the operations dasboard
-### Sign in button 
+## Sign in button 
 - text is now centered.
 - When user session has expired, take the user to the login page instead of not showing the navigation.
-### ops-kpi-card 
+## ops-kpi-card 
 - Equal card heights.
 - Values align vertically.
-### dashboard
+## dashboard
 - Responsive dashboard layout.
 - Made dashboard content area scrollable. This keeps the page header/KPI area fixed while users scroll through operational data.
 - Improved dashboard layout:
@@ -17,11 +17,33 @@ Recent activity = detailed operational history.
 - Added empty states for recent activity, delayed shipments production dashboards need predictable states.
 - Clickable <li> without accessibility added role buttons.
 - Added spacing, hover states.
+## Shipment list
+- Real-time search with debounce
+- Sticky table headers for the user to know which column is which, even at bottom of list
+- Sorting with visual indicators
+- Tooltips for truncated content hence hidden information for operations.
+- Icon-based actions with tooltips
+- Responsive design (desktop → tablet → mobile)
+- Loading and empty states
+- Visual feedback (hover, active, focus states)
+- Accessibility (ARIA labels, keyboard navigation)
 
 # Maintainability
+- Use of reactive signals for predictable state flow.
+- Clean code separations for easier maintenance.
+- Shared reusable utils
+- Semantic media queries to easy responsiveness updated.
+-  takeUntilDestroyed to prevent memory leaks.
 
 
 # Performance improvement
+## Dashboard
+Added on 
+```
+changeDetection: ChangeDetectionStrategy.OnPush
+```
+Hence fewer render cycles
+
 ```
 getDelayedShipments().slice(0, 5)
 
@@ -39,5 +61,45 @@ Moved to computed signal
   );
 
   ```
+## Shipment list
+- Reactive signals for all states.
+- Computed properties for derived data hence cache results
+
+```
+protected readonly filtered = computed(() => {
+  const shipments = this.shipmentsService.shipments();
+  // Only recomputes when shipments change
+});
+
+```
+
+- Used 300ms debounce and distinctUntilChanged results to fewer API calls.
+
+- Update only changed items
+
+```
+trackBy for ngFor 
+
+```
+- Memory cleanup using 
+``` takeUntilDestroyed
+```
+- Data Lookup	Map() for O(1) customer lookup compared to previous Array loop O(n) resulting to faster customer email resolutions.
+
+# Reliability
+
+## Dashboard
+- Rich empty states UI to give the user clear feedback.
+## Shipment list
+- Error handling for graceful fallbacks to ensure operation dashboard continues working.
+- Rich empty states UI to give the user clear feedback.
+- Page bound checking using robust pagination.
+
+# One small improvement you think the operations team would appreciate.
+ Sorting that survives navigation transforms how operations teams work. It is productivity multiplier as follows:
+ - One click prioritizes shipment views resulting to more focus and faster workflow.
+ - No need to remember filters/sorts thus less cognitive load.
+
+
 
 
