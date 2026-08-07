@@ -14,7 +14,7 @@
     </label>
     <label>
       Email
-      <input type="text" [(ngModel)]="model.email" />
+      <input type="email" [(ngModel)]="model.email" />
     </label>
     <p class="muted" *ngIf="authService.currentUser() as user">
       Signed in as {{ user.email }} ({{ user.role }})
@@ -29,8 +29,8 @@
         [ngModel]="model.theme"
         (ngModelChange)="onThemeChange($event)"
       >
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
+        <option value="light">☀️ Light</option>
+        <option value="dark">🌙 Dark</option>
       </select>
     </label>
     <label>
@@ -49,5 +49,12 @@
 </div>
 
 <div class="actions">
-  <button class="btn btn-primary" (click)="onSave()">Save settings</button>
+  <button 
+    class="btn btn-primary" 
+    (click)="onSave()"
+    [disabled]="settingsService.saving()"
+  >
+    <span *ngIf="!settingsService.saving()">Save settings</span>
+    <span *ngIf="settingsService.saving()">Saving...</span>
+  </button>
 </div>

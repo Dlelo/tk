@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, SettingsService } from '@ops/data-access';
@@ -12,12 +12,10 @@ import { PageHeader } from '@ops/ui';
   styleUrl: './settings.page.scss',
 })
 export class SettingsPage {
-  saved = false;
+  readonly settingsService = inject(SettingsService);
+  readonly authService = inject(AuthService);
 
-  constructor(
-    public settingsService: SettingsService,
-    public authService: AuthService
-  ) {}
+  saved = false;
 
   get model() {
     return this.settingsService.settings();
@@ -29,9 +27,9 @@ export class SettingsPage {
 
   onSave(): void {
     this.settingsService.save(this.model);
-    // give the sync a moment before confirming
+    this.saved = true;
     setTimeout(() => {
-      this.saved = true;
-    }, 400);
+      this.saved = false;
+    }, 3000);
   }
 }
