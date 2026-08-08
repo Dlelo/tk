@@ -1,53 +1,157 @@
-<ops-page-header title="Edit shipment" [subtitle]="shipmentId">
-  <a class="btn" [routerLink]="['/shipments', shipmentId]">Cancel</a>
+<ops-page-header
+  title="Edit shipment"
+  [subtitle]="shipmentId"
+>
+  <a
+    class="btn"
+    [routerLink]="['/shipments', shipmentId]"
+  >
+    Cancel
+  </a>
 </ops-page-header>
 
-@if (saved) {
-  <div class="banner banner-success">Shipment saved successfully.</div>
-}
+@if (loading()) {
+  <div class="loading-state">
+    <ops-spinner />
+    <span>Loading shipment...</span>
+  </div>
+} @else if (errorMessage() && !form.dirty) {
+  <section class="panel error-state">
+    <div>
+      <h2>Unable to load shipment</h2>
+      <p>{{ errorMessage() }}</p>
+    </div>
 
-@if (loading) {
-  <ops-spinner />
+    <button
+      class="btn"
+      type="button"
+      (click)="onCancel()"
+    >
+      Back to shipment
+    </button>
+  </section>
 } @else {
-  <form class="panel edit-form" [formGroup]="form" (ngSubmit)="onSave()">
+  @if (errorMessage()) {
+    <div
+      class="banner banner-error"
+      role="alert"
+    >
+      {{ errorMessage() }}
+    </div>
+  }
+
+  @if (saved()) {
+    <div
+      class="banner banner-success"
+      role="status"
+    >
+      Shipment saved successfully.
+    </div>
+  }
+
+  <form
+    class="panel"
+    [formGroup]="form"
+    (ngSubmit)="onSave()"
+    novalidate
+  >
     <div class="form-grid">
+
+      <!-- Reference -->
       <label>
         Reference
-        <input type="text" formControlName="reference" />
+
+        <input
+          type="text"
+          formControlName="reference"
+          readonly
+        />
       </label>
 
+      <!-- Customer -->
       <label>
         Customer
-        <input type="text" formControlName="customerName" />
-        @if (form.controls.customerName.hasError('unknownCustomer')) {
-          <span class="field-error">Customer not found</span>
+
+        <input
+          type="text"
+          formControlName="customerName"
+          autocomplete="organization"
+          [class.invalid]="
+            form.controls.customerName.touched &&
+            form.controls.customerName.invalid
+          "
+        />
+
+        @if (
+          form.controls.customerName.touched &&
+          form.controls.customerName.hasError('unknownCustomer')
+        ) {
+          <span class="field-error">
+            Customer not found
+          </span>
+        }
+
+        @if (
+          form.controls.customerName.pending
+        ) {
+          <span class="field-hint">
+            Checking customer...
+          </span>
         }
       </label>
 
+      <!-- Origin -->
       <label>
         Origin
-        <input type="text" formControlName="origin" />
-        @if (form.controls.origin.touched && form.controls.origin.hasError('required')) {
-          <span class="field-error">Origin is required</span>
+
+        <input
+          type="text"
+          formControlName="origin"
+          autocomplete="street-address"
+          [class.invalid]="
+            form.controls.origin.touched &&
+            form.controls.origin.invalid
+          "
+        />
+
+        @if (
+          form.controls.origin.touched &&
+          form.controls.origin.hasError('required')
+        ) {
+          <span class="field-error">
+            Origin is required
+          </span>
         }
       </label>
 
+      <!-- Destination -->
       <label>
         Destination
-        <input type="text" formControlName="destination" />
+
+        <input
+          type="text"
+          formControlName="destination"
+          autocomplete="street-address"
+        />
       </label>
 
+      <!-- Status -->
       <label>
         Status
+
         <select formControlName="status">
           @for (status of statusOptions; track status) {
-            <option [value]="status">{{ status }}</option>
+            <option [value]="status">
+              {{ status }}
+            </option>
           }
         </select>
       </label>
 
+      <!-- Priority -->
       <label>
         Priority
+
         <select formControlName="priority">
           <option value="low">Low</option>
           <option value="standard">Standard</option>
@@ -56,29 +160,93 @@
         </select>
       </label>
 
+      <!-- ETA -->
       <label>
         ETA
-        <input type="date" formControlName="eta" />
+
+        <input
+          type="date"
+          formControlName="eta"
+        />
       </label>
 
+      <!-- Weight -->
       <label>
         Weight (kg)
-        <input type="text" formControlName="weightKg" />
+
+        <input
+          type="number"
+          formControlName="weightKg"
+          min="0"
+          step="0.1"
+          inputmode="decimal"
+        />
+
+        @if (
+          form.controls.weightKg.touched &&
+          form.controls.weightKg.hasError('min')
+        ) {
+          <span class="field-error">
+            Weight cannot be negative.
+          </span>
+        }
       </label>
 
+      <!-- Driver -->
       <label>
         Assigned driver
-        <input type="text" formControlName="assignedDriver" />
+
+        <input
+          type="text"
+          formControlName="assignedDriver"
+          autocomplete="name"
+        />
       </label>
 
+      <!-- Notes -->
       <label class="full-width">
         Notes
-        <textarea rows="3" formControlName="notes"></textarea>
+
+        <textarea
+          rows="4"
+          formControlName="notes"
+          maxlength="1000"
+        ></textarea>
+
+        <span class="field-hint">
+          {{ form.controls.notes.value.length }}/1000
+        </span>
       </label>
     </div>
 
     <div class="form-actions">
-      <button class="btn btn-primary" type="submit">Save changes</button>
+      <button
+        class="btn"
+        type="button"
+        [disabled]="saving()"
+        (click)="onCancel()"
+      >
+        Cancel
+      </button>
+
+      <button
+        class="btn btn-primary"
+        type="submit"
+        [disabled]="
+          saving() ||
+          form.invalid ||
+          form.pending
+        "
+      >
+        @if (saving()) {
+          <span class="button-content">
+            <span class="button-spinner"></span>
+            Saving...
+          </span>
+        } @else {
+          Save changes
+        }
+      </button>
     </div>
   </form>
 }

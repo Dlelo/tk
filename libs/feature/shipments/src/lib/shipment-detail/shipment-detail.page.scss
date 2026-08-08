@@ -2,6 +2,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .panel {
@@ -14,6 +18,7 @@
     font-size: 15px;
     font-weight: 600;
     margin: 0 0 14px;
+    color: var(--text, #1e293b);
   }
 }
 
@@ -30,11 +35,13 @@ dl {
   dt {
     color: #64748b;
     font-size: 13px;
+    font-weight: 500;
   }
 
   dd {
     margin: 0;
     font-size: 14px;
+    color: var(--text, #1e293b);
   }
 }
 
@@ -45,6 +52,7 @@ dl {
 .customer-name {
   font-weight: 600;
   margin: 0 0 2px;
+  color: var(--text, #1e293b);
 }
 
 .muted {
@@ -67,6 +75,10 @@ dl {
     gap: 14px;
     padding: 8px 0;
     border-bottom: 1px solid #f1f5f9;
+
+    &:last-child {
+      border-bottom: none;
+    }
   }
 }
 
@@ -80,4 +92,107 @@ dl {
 .timeline-desc {
   margin: 0;
   font-size: 14px;
+  color: var(--text, #1e293b);
+}
+
+.empty-timeline {
+  padding: 16px 0;
+  text-align: center;
+}
+
+// Error State
+.error-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+}
+
+.error-content {
+  text-align: center;
+  padding: 40px;
+
+  .error-icon {
+    font-size: 48px;
+    display: block;
+    margin-bottom: 16px;
+  }
+
+  h3 {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1e293b;
+    margin: 0 0 8px;
+  }
+
+  p {
+    color: #64748b;
+    margin: 0 0 20px;
+  }
+}
+
+// Buttons
+.btn {
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  background: #2563eb;
+  color: white;
+
+  &:hover:not(:disabled) {
+    background: #1d4ed8;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  }
+}
+
+.btn-danger {
+  background: #ef4444;
+  color: white;
+
+  &:hover:not(:disabled) {
+    background: #dc2626;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
+  }
+}
+
+// Dark theme support
+:host-context(.dark-theme) {
+  .panel {
+    background: #1e293b;
+    border-color: #334155;
+  }
+
+  .field {
+    border-bottom-color: #334155;
+
+    dt {
+      color: #94a3b8;
+    }
+
+    dd {
+      color: #f1f5f9;
+    }
+  }
+
+  .error-content h3 {
+    color: #f1f5f9;
+  }
 }

@@ -28,12 +28,22 @@ Recent activity = detailed operational history.
 - Visual feedback (hover, active, focus states)
 - Accessibility (ARIA labels, keyboard navigation)
 
+## Shipment details
+- Fixed navigation buttons to properly enabled/disabled. It is clear to the user which direction is available.
+- Custom dialog with loading state to confirm deltion to prevent costly mistakes.
+- Loading state using spinners and delete loading state for the user to know what is happening.
+Retry button on errors for error recovery.
+
+
 # Maintainability
-- Use of reactive signals for predictable state flow.
+## Shipment list
+- Use of reactive signals for predictable state flow Single Source of Truth - All settings flow through one service.
 - Clean code separations for easier maintenance.
 - Shared reusable utils
 - Semantic media queries to easy responsiveness updated.
 -  takeUntilDestroyed to prevent memory leaks.
+## Shipment details
+- Centralized signals thus easier to debug issues
 
 
 # Performance improvement
@@ -85,6 +95,10 @@ trackBy for ngFor
 ``` takeUntilDestroyed
 ```
 - Data Lookup	Map() for O(1) customer lookup compared to previous Array loop O(n) resulting to faster customer email resolutions.
+## Settings
+- Signal based reactivity thus, instant UI Updates:
+Changes reflect immediately without full page reload.
+Reduced Render Cycles - Only affected components re-render
 
 # Reliability
 
@@ -94,12 +108,15 @@ trackBy for ngFor
 - Error handling for graceful fallbacks to ensure operation dashboard continues working.
 - Rich empty states UI to give the user clear feedback.
 - Page bound checking using robust pagination.
+## settings
+- Setting saved automatically, operations teams never lose their settings.
 
 # One small improvement you think the operations team would appreciate.
- Sorting that survives navigation transforms how operations teams work. It is productivity multiplier as follows:
+ ##Sorting that survives navigation transforms how operations teams work. It is productivity multiplier as follows:
  - One click prioritizes shipment views resulting to more focus and faster workflow.
  - No need to remember filters/sorts thus less cognitive load.
 
+## Dark mode - was a small quickwin to help operations team members redue strain to their eyes and be more satisfied with their job.
 
 
 

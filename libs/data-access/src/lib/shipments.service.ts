@@ -55,21 +55,21 @@ export class ShipmentsService {
   }
 
   searchShipments(query: string): void {
-  if (!query || query.trim() === '') {
-    this._shipments.set(this._allShipments);
-    return;
+    if (!query || query.trim() === '') {
+      this._shipments.set(this._allShipments);
+      return;
+    }
+
+    const searchTerm = query.toLowerCase().trim();
+    const filtered = this._allShipments.filter(shipment =>
+      shipment.reference.toLowerCase().includes(searchTerm) ||
+      shipment.origin.toLowerCase().includes(searchTerm) ||
+      shipment.destination.toLowerCase().includes(searchTerm) ||
+      shipment.customerName.toLowerCase().includes(searchTerm)
+    );
+
+    this._shipments.set(filtered);
   }
-  
-  const searchTerm = query.toLowerCase().trim();
-  const filtered = this._allShipments.filter(shipment =>
-    shipment.reference.toLowerCase().includes(searchTerm) ||
-    shipment.origin.toLowerCase().includes(searchTerm) ||
-    shipment.destination.toLowerCase().includes(searchTerm) ||
-    shipment.customerName.toLowerCase().includes(searchTerm)
-  );
-  
-  this._shipments.set(filtered);
-}
   getShipmentById(id: string): Observable<Shipment> {
     const cached = this.detailCache.get(id);
     if (cached) {
@@ -96,9 +96,6 @@ export class ShipmentsService {
 
 
   deleteShipment(id: string): void {
-    if (!window.confirm('Delete this shipment? This cannot be undone.')) {
-      return;
-    }
     this.http.delete(`/api/shipments/${id}`).subscribe(() => {
       this._shipments.set(this._shipments().filter((s) => s.id !== id));
       this.router.navigate(['/shipments']);
