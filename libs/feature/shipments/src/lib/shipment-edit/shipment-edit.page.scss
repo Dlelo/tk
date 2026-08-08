@@ -2,6 +2,52 @@
   display: block;
 }
 
+.back-action {
+  margin: 0 0 14px;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+
+  height: 36px;
+  padding: 0 11px;
+
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+
+  background: #fff;
+  color: #475569;
+
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.btn-back:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.btn-back:focus-visible {
+  outline: none;
+  border-color: #64748b;
+  box-shadow: 0 0 0 3px rgb(100 116 139 / 12%);
+}
+
+.back-icon {
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* Main form panel */
 .panel {
   background: var(--surface, #fff);
   border: 1px solid var(--border, #e2e8f0);
@@ -9,6 +55,7 @@
   padding: 22px;
 }
 
+/* Form layout */
 .form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -20,11 +67,12 @@
   flex-direction: column;
   gap: 6px;
 
+  color: #475569;
   font-size: 13px;
   font-weight: 600;
-  color: #475569;
 }
 
+/* Form controls */
 .form-grid input,
 .form-grid select,
 .form-grid textarea {
@@ -45,7 +93,8 @@
 
   transition:
     border-color 120ms ease,
-    box-shadow 120ms ease;
+    box-shadow 120ms ease,
+    background-color 120ms ease;
 }
 
 .form-grid input,
@@ -54,52 +103,76 @@
 }
 
 .form-grid textarea {
-  resize: vertical;
   min-height: 96px;
+  resize: vertical;
 }
 
+/* Focus */
 .form-grid input:focus,
 .form-grid select:focus,
 .form-grid textarea:focus {
   outline: none;
+
   border-color: #64748b;
-  box-shadow: 0 0 0 3px rgb(100 116 139 / 12%);
+
+  box-shadow:
+    0 0 0 3px rgb(100 116 139 / 12%);
 }
 
+/* Read-only / disabled */
 .form-grid input:disabled,
 .form-grid input:read-only {
   background: #f8fafc;
   color: #64748b;
+  cursor: not-allowed;
 }
 
+/* Validation */
 .form-grid input.invalid,
 .form-grid select.invalid,
 .form-grid textarea.invalid {
   border-color: #dc2626;
 }
 
-.form-grid select {
-  text-transform: capitalize;
+.form-grid input.invalid:focus,
+.form-grid select.invalid:focus,
+.form-grid textarea.invalid:focus {
+  border-color: #dc2626;
+
+  box-shadow:
+    0 0 0 3px rgb(220 38 38 / 10%);
 }
 
+/* Select */
+.form-grid select {
+  text-transform: capitalize;
+  cursor: pointer;
+}
+
+/* Full-width field */
 .full-width {
   grid-column: 1 / -1;
 }
 
+/* Validation messages */
 .field-error {
   color: #dc2626;
   font-size: 12px;
   font-weight: 400;
+  line-height: 1.4;
 }
 
 .field-hint {
   color: #64748b;
   font-size: 12px;
   font-weight: 400;
+  line-height: 1.4;
 }
 
+/* Form actions */
 .form-actions {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
   gap: 10px;
 
@@ -109,37 +182,43 @@
   border-top: 1px solid var(--border, #e2e8f0);
 }
 
+/* Status banners */
 .banner {
   padding: 10px 14px;
-  border-radius: 8px;
   margin-bottom: 14px;
+
+  border-radius: 8px;
+
   font-size: 14px;
+  line-height: 1.4;
 }
 
 .banner-success {
   background: #d1fae5;
-  color: #065f46;
   border: 1px solid #6ee7b7;
+  color: #065f46;
 }
 
 .banner-error {
   background: #fee2e2;
-  color: #991b1b;
   border: 1px solid #fca5a5;
+  color: #991b1b;
 }
 
+/* Loading */
 .loading-state {
-  min-height: 240px;
-
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
 
+  min-height: 240px;
+
   color: #64748b;
   font-size: 14px;
 }
 
+/* Error state */
 .error-state {
   display: flex;
   align-items: center;
@@ -148,17 +227,20 @@
 
   h2 {
     margin: 0 0 4px;
-    font-size: 16px;
+
     color: #0f172a;
+    font-size: 16px;
   }
 
   p {
     margin: 0;
+
     color: #64748b;
     font-size: 14px;
   }
 }
 
+/* Save button */
 .button-content {
   display: inline-flex;
   align-items: center;
@@ -183,6 +265,7 @@
   }
 }
 
+/* Tablet / mobile */
 @media (max-width: 700px) {
   .panel {
     padding: 16px;
@@ -199,10 +282,16 @@
 
   .form-actions {
     flex-direction: column-reverse;
+    align-items: stretch;
 
     .btn {
       width: 100%;
     }
+  }
+
+  .back-action .btn {
+    width: 100%;
+    justify-content: center;
   }
 
   .error-state {

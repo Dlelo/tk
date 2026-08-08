@@ -34,6 +34,9 @@ Recent activity = detailed operational history.
 - Loading state using spinners and delete loading state for the user to know what is happening.
 Retry button on errors for error recovery.
 
+## Edit shipment
+- Added loading, saving, validation, and error feedback, plus responsive form behavior.
+
 
 # Maintainability
 ## Shipment list
@@ -44,6 +47,8 @@ Retry button on errors for error recovery.
 -  takeUntilDestroyed to prevent memory leaks.
 ## Shipment details
 - Centralized signals thus easier to debug issues
+## Edit shipment
+- Introduced strongly typed reactive forms and explicit API payloads, with clearer separation between the page and ShipmentsService.
 
 
 # Performance improvement
@@ -99,6 +104,9 @@ trackBy for ngFor
 - Signal based reactivity thus, instant UI Updates:
 Changes reflect immediately without full page reload.
 Reduced Render Cycles - Only affected components re-render
+## Edit shipment
+- Added OnPush, removed unnecessary reactive effect(), and reduced customer API calls with debounced blur validation.
+- Updated shipment state immutably and centralized cache/store updates in the service.
 
 # Reliability
 
@@ -110,6 +118,9 @@ Reduced Render Cycles - Only affected components re-render
 - Page bound checking using robust pagination.
 ## settings
 - Setting saved automatically, operations teams never lose their settings.
+## Edit shipment
+- Removed timeout-based navigation, added proper loading/error handling, prevented duplicate submissions, and synchronized the cache after updates.
+
 
 # One small improvement you think the operations team would appreciate.
  ##Sorting that survives navigation transforms how operations teams work. It is productivity multiplier as follows:

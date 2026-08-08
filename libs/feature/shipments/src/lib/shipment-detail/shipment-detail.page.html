@@ -1,85 +1,281 @@
-<ops-confirm-dialog *ngIf="showConfirmDialog()" [data]="confirmDialogData()!" (confirm)="onConfirmDelete()"
-  (cancel)="onCancelDelete()" />
+<ops-confirm-dialog
+  *ngIf="showConfirmDialog()"
+  [data]="confirmDialogData()!"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()"
+></ops-confirm-dialog>
 
 <ops-spinner *ngIf="loading()"></ops-spinner>
 
+<a
+  *ngIf="!loading() && !shipment()"
+  class="btn"
+  routerLink="/shipments"
+>
+  Back to shipments
+</a>
+
 <ng-container *ngIf="!loading() && shipment()">
-  <ops-page-header [title]="shipment()?.reference || 'Shipment Details'"
-    [subtitle]="(shipment()?.origin || '') + ' → ' + (shipment()?.destination || '')">
-    <button class="btn" (click)="goToNeighbour(-1)" [disabled]="!hasPrevious()" [attr.aria-label]="'Previous shipment'">
-      ← Previous
-    </button>
 
-    <button class="btn" (click)="goToNeighbour(1)" [disabled]="!hasNext()" [attr.aria-label]="'Next shipment'">
-      Next →
-    </button>
-
-    <a class="btn btn-primary" [routerLink]="['/shipments', shipment()!.id, 'edit']" aria-label="Edit shipment">
-      ✎ Edit
-    </a>
-    <button class="btn btn-danger" (click)="deleteShipment()" [disabled]="isDeleting()" aria-label="Delete shipment">
-      <span *ngIf="!isDeleting()">× Delete</span>
-      <span *ngIf="isDeleting()">⏳ Deleting...</span>
-    </button>
+  <!-- Page header -->
+  <ops-page-header
+    [title]="shipment()?.reference || 'Shipment details'"
+    [subtitle]="
+      (shipment()?.origin || '') +
+      ' → ' +
+      (shipment()?.destination || '')
+    "
+  >
   </ops-page-header>
 
+  <!-- Shipment actions -->
+  <div class="shipment-actions">
+
+    <!-- Navigation -->
+    <div class="navigation-actions">
+      <button
+        class="btn"
+        type="button"
+        (click)="goToNeighbour(-1)"
+        [disabled]="!hasPrevious()"
+        aria-label="Previous shipment"
+      >
+        ← Previous
+      </button>
+
+      <button
+        class="btn"
+        type="button"
+        (click)="goToNeighbour(1)"
+        [disabled]="!hasNext()"
+        aria-label="Next shipment"
+      >
+        Next →
+      </button>
+    </div>
+
+    <!-- Primary actions -->
+    <div class="primary-actions">
+      <a
+        class="btn btn-primary"
+        [routerLink]="[
+          '/shipments',
+          shipment()!.id,
+          'edit'
+        ]"
+        aria-label="Edit shipment"
+      >
+        ✎ Edit
+      </a>
+
+      <button
+        class="btn btn-danger"
+        type="button"
+        (click)="deleteShipment()"
+        [disabled]="isDeleting()"
+        aria-label="Delete shipment"
+      >
+        <span *ngIf="!isDeleting()">
+          × Delete
+        </span>
+
+        <span *ngIf="isDeleting()">
+          ⏳ Deleting...
+        </span>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Main content -->
   <div class="detail-grid">
+
+    <!-- Shipment details -->
     <section class="panel">
-      <h2>Shipment</h2>
+      <h2>Shipment details</h2>
+
       <dl>
         <div class="field">
-          <dt>Status</dt>
-          <dd><ops-status-badge [status]="shipment()!.status" /></dd>
+          <dt>Reference</dt>
+          <dd>
+            {{ shipment()?.reference }}
+          </dd>
         </div>
+
+        <div class="field">
+          <dt>Status</dt>
+          <dd>
+            <ops-status-badge
+              [status]="shipment()!.status"
+            ></ops-status-badge>
+          </dd>
+        </div>
+
         <div class="field">
           <dt>Priority</dt>
-          <dd class="capitalize">{{ shipment()!.priority }}</dd>
+          <dd class="capitalize">
+            {{ shipment()?.priority }}
+          </dd>
         </div>
+
         <div class="field">
-          <dt>Weight</dt>
-          <dd>{{ formatWeight(shipment()!.weightKg) }}</dd>
+          <dt>Origin</dt>
+          <dd>
+            {{ shipment()?.origin }}
+          </dd>
         </div>
+
+        <div class="field">
+          <dt>Destination</dt>
+          <dd>
+            {{ shipment()?.destination }}
+          </dd>
+        </div>
+
         <div class="field">
           <dt>ETA</dt>
-          <dd>{{ formatDate(shipment()!.eta) }}</dd>
+          <dd>
+            {{ shipment()?.eta || '—' }}
+          </dd>
         </div>
+
         <div class="field">
-          <dt>Driver</dt>
-          <dd>{{ shipment()!.assignedDriver || 'Unassigned' }}</dd>
+          <dt>Weight</dt>
+          <dd>
+            {{ formatWeight(shipment()?.weightKg) }}
+          </dd>
         </div>
+
+        <div class="field">
+          <dt>Assigned driver</dt>
+          <dd>
+            {{ shipment()?.assignedDriver || 'Unassigned' }}
+          </dd>
+        </div>
+
         <div class="field">
           <dt>Last updated</dt>
-          <dd>{{ formatDate(shipment()!.lastUpdated) }}</dd>
-        </div>
-        <div class="field" *ngIf="shipment()!.notes">
-          <dt>Notes</dt>
-          <dd>{{ shipment()!.notes }}</dd>
+          <dd>
+            {{ formatDate(shipment()?.lastUpdated) }}
+          </dd>
         </div>
       </dl>
     </section>
 
+    <!-- Customer & history -->
     <section class="panel">
-      <h2>Customer</h2>
-      <ng-container *ngIf="customer()">
-        <p class="customer-name">{{ customer()!.name }}</p>
-        <p class="muted">{{ customer()!.company }}</p>
-        <p class="muted">{{ customer()!.email }}</p>
-      </ng-container>
-      <p class="muted" *ngIf="!customer() && !loading()">Customer information not available</p>
 
-      <h2 class="history-title">History</h2>
-      <ul class="timeline">
-        <li *ngFor="let event of events()">
-          <span class="timeline-time">{{ formatDate(event.timestamp) }}</span>
+      <h2>Customer</h2>
+
+      <p
+        class="muted"
+        *ngIf="loadingRelatedData() && !customer()"
+      >
+        Loading customer...
+      </p>
+
+      <ng-container *ngIf="customer()">
+
+        <p class="customer-name">
+          {{ customer()?.name }}
+        </p>
+
+        <p
+          class="muted"
+          *ngIf="customer()?.company"
+        >
+          {{ customer()?.company }}
+        </p>
+
+        <p
+          class="muted"
+          *ngIf="customer()?.email"
+        >
+          {{ customer()?.email }}
+        </p>
+
+      </ng-container>
+
+      <p
+        class="muted"
+        *ngIf="
+          !loadingRelatedData() &&
+          !customer()
+        "
+      >
+        Customer information unavailable.
+      </p>
+
+      <h2 class="history-title">
+        History
+      </h2>
+
+      <p
+        class="muted"
+        *ngIf="
+          loadingRelatedData() &&
+          !events().length
+        "
+      >
+        Loading history...
+      </p>
+
+      <ol
+        class="timeline"
+        *ngIf="events().length"
+      >
+        <li
+          *ngFor="
+            let event of events();
+            trackBy: trackEvent
+          "
+        >
+          <time
+            class="timeline-time"
+            [attr.datetime]="event.timestamp"
+          >
+            {{ formatDate(event.timestamp) }}
+          </time>
+
           <div>
-            <p class="timeline-desc">{{ event.description }}</p>
-            <p class="muted">{{ event.location }}</p>
+            <p class="timeline-desc">
+              {{ event.description }}
+            </p>
+
+            <p
+              class="muted"
+              *ngIf="event.location"
+            >
+              {{ event.location }}
+            </p>
           </div>
         </li>
-        <li *ngIf="events().length === 0" class="empty-timeline">
-          <p class="muted">No events recorded</p>
-        </li>
-      </ul>
+      </ol>
+
+      <p
+        class="muted"
+        *ngIf="
+          !loadingRelatedData() &&
+          !events().length
+        "
+      >
+        No shipment history available.
+      </p>
+
     </section>
+
+    <!-- Notes -->
+    <section
+      class="panel full-width"
+      *ngIf="shipment()?.notes"
+    >
+      <h2>Notes</h2>
+
+      <p class="notes">
+        {{ shipment()?.notes }}
+      </p>
+    </section>
+
   </div>
+
 </ng-container>

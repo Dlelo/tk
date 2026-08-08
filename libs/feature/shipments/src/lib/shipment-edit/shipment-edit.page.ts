@@ -2,108 +2,159 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  inject,
   OnInit,
+  inject,
   signal,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
 import {
-  AbstractControl,
-  AsyncValidatorFn,
+  CommonModule,
+} from '@angular/common';
+
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink,
+} from '@angular/router';
+
+import {
   NonNullableFormBuilder,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+
 import {
-  catchError,
-  debounceTime,
-  distinctUntilChanged,
-  map,
-  Observable,
-  of,
-  switchMap,
-} from 'rxjs';
+  takeUntilDestroyed,
+} from '@angular/core/rxjs-interop';
 
 import {
   Shipment,
   ShipmentPriority,
-  ShipmentsService,
   ShipmentStatus,
+  ShipmentsService,
   STATUS_OPTIONS,
 } from '@ops/data-access';
-import { PageHeader, Spinner } from '@ops/ui';
+
+import {
+  PageHeader,
+  Spinner,
+} from '@ops/ui';
 
 @Component({
   selector: 'ops-shipment-edit-page',
+
   standalone: true,
+
   imports: [
+    CommonModule,
     ReactiveFormsModule,
     RouterLink,
     PageHeader,
     Spinner,
   ],
-  templateUrl: './shipment-edit.page.html',
-  styleUrl: './shipment-edit.page.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+
+  templateUrl:
+    './shipment-edit.page.html',
+
+  styleUrl:
+    './shipment-edit.page.scss',
+
+  changeDetection:
+    ChangeDetectionStrategy.OnPush,
 })
-export class ShipmentEditPage implements OnInit {
-  private readonly fb = inject(NonNullableFormBuilder);
-  private readonly http = inject(HttpClient);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly shipmentsService = inject(ShipmentsService);
-  private readonly destroyRef = inject(DestroyRef);
+export class ShipmentEditPage
+  implements OnInit {
 
-  protected readonly statusOptions = STATUS_OPTIONS;
+  private readonly fb =
+    inject(NonNullableFormBuilder);
 
-  protected readonly loading = signal(true);
-  protected readonly saving = signal(false);
-  protected readonly saved = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
+  private readonly route =
+    inject(ActivatedRoute);
+
+  private readonly router =
+    inject(Router);
+
+  private readonly shipmentsService =
+    inject(ShipmentsService);
+
+  private readonly destroyRef =
+    inject(DestroyRef);
+
+  protected readonly statusOptions =
+    STATUS_OPTIONS;
+
+  protected readonly loading =
+    signal(true);
+
+  protected readonly saving =
+    signal(false);
+
+  protected readonly saved =
+    signal(false);
+
+  protected readonly errorMessage =
+    signal<string | null>(null);
 
   protected readonly shipmentId =
     this.route.snapshot.paramMap.get('id') ?? '';
 
-  protected readonly form = this.fb.group({
-    reference: this.fb.control({ value: '', disabled: true }),
+  protected readonly form =
+    this.fb.group({
+      reference:
+        this.fb.control({
+          value: '',
+          disabled: true,
+        }),
+      origin:
+        this.fb.control('', {
+          validators: [
+            Validators.required,
+          ],
+        }),
 
-    origin: this.fb.control('', {
-      validators: [Validators.required],
-    }),
+      destination:
+        this.fb.control(''),
 
-    destination: this.fb.control(''),
+      status:
+        this.fb.control<ShipmentStatus>(
+          'pending'
+        ),
 
-   status: this.fb.control<ShipmentStatus>('pending'),
-priority: this.fb.control<ShipmentPriority>('standard'),
+      priority:
+        this.fb.control<ShipmentPriority>(
+          'standard'
+        ),
 
-    eta: this.fb.control(''),
+      eta:
+        this.fb.control(''),
 
-    weightKg: this.fb.control(0, {
-      validators: [
-        Validators.required,
-        Validators.min(0),
-      ],
-    }),
+      weightKg:
+        this.fb.control(0, {
+          validators: [
+            Validators.required,
+            Validators.min(0),
+          ],
+        }),
+      customerName:
+        this.fb.control(''),
 
-    customerName: this.fb.control('', {
-      asyncValidators: [
-        this.customerExistsValidator(),
-      ],
-      updateOn: 'blur',
-    }),
+      assignedDriver:
+        this.fb.control(''),
 
-    assignedDriver: this.fb.control(''),
-
-    notes: this.fb.control(''),
-  });
+      notes:
+        this.fb.control(''),
+    });
 
   ngOnInit(): void {
+
     if (!this.shipmentId) {
+
       this.loading.set(false);
-      this.errorMessage.set('Shipment ID is missing.');
+
+      this.errorMessage.set(
+        'Shipment ID is missing.'
+      );
+
       return;
     }
 
@@ -111,68 +162,141 @@ priority: this.fb.control<ShipmentPriority>('standard'),
   }
 
   private loadShipment(): void {
+
     this.loading.set(true);
+
     this.errorMessage.set(null);
 
     this.shipmentsService
-      .getShipmentById(this.shipmentId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .getShipmentById(
+        this.shipmentId
+      )
+      .pipe(
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
       .subscribe({
+
         next: (shipment) => {
-          this.populateForm(shipment);
+
+          this.populateForm(
+            shipment
+          );
+
           this.loading.set(false);
         },
+
         error: () => {
+
           this.loading.set(false);
+
           this.errorMessage.set(
             'Unable to load this shipment. Please try again.'
           );
         },
+
       });
   }
 
-  private populateForm(shipment: Shipment): void {
+  private populateForm(
+    shipment: Shipment
+  ): void {
+
     this.form.patchValue(
       {
-        reference: shipment.reference,
-        origin: shipment.origin,
-        destination: shipment.destination,
-        status: shipment.status,
-        priority: shipment.priority,
-        eta: shipment.eta,
-        weightKg: shipment.weightKg,
-        customerName: shipment.customerName,
-        assignedDriver: shipment.assignedDriver,
-        notes: shipment.notes,
+        reference:
+          shipment.reference,
+
+        origin:
+          shipment.origin,
+
+        destination:
+          shipment.destination,
+
+        status:
+          shipment.status,
+
+        priority:
+          shipment.priority,
+
+        eta:
+          shipment.eta ?? '',
+
+        weightKg:
+          shipment.weightKg,
+
+        customerName:
+          shipment.customerName ?? '',
+
+        assignedDriver:
+          shipment.assignedDriver ?? '',
+
+        notes:
+          shipment.notes ?? '',
       },
+
       {
         emitEvent: false,
       }
     );
 
+    /*
+     * Loading existing data should not
+     * make the form appear modified.
+     */
     this.form.markAsPristine();
+
     this.form.markAsUntouched();
+
+    this.form.updateValueAndValidity({
+      emitEvent: false,
+    });
   }
 
   protected onSave(): void {
-    if (this.form.invalid || this.saving()) {
+
+    if (this.saving()) {
+      return;
+    }
+    if (this.form.pending) {
+      return;
+    }
+
+    if (this.form.invalid) {
+
       this.form.markAllAsTouched();
+
       return;
     }
 
     this.saving.set(true);
+
     this.saved.set(false);
+
     this.errorMessage.set(null);
 
-    const payload = this.buildPayload();
+    const payload =
+      this.buildPayload();
 
     this.shipmentsService
-      .updateShipment(this.shipmentId, payload)
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .updateShipment(
+        this.shipmentId,
+        payload
+      )
+      .pipe(
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
       .subscribe({
+
         next: () => {
+
           this.saving.set(false);
+
           this.saved.set(true);
+
           this.form.markAsPristine();
 
           this.router.navigate([
@@ -182,72 +306,59 @@ priority: this.fb.control<ShipmentPriority>('standard'),
         },
 
         error: () => {
+
           this.saving.set(false);
+
           this.errorMessage.set(
             'Unable to save the shipment. Please check your changes and try again.'
           );
         },
+
       });
   }
 
   protected onCancel(): void {
+
     this.router.navigate([
       '/shipments',
       this.shipmentId,
     ]);
   }
 
-  private buildPayload(): Partial<Shipment> {
-    const value = this.form.getRawValue();
+  private buildPayload():
+    Partial<Shipment> {
+
+    const value =
+      this.form.getRawValue();
 
     return {
-      origin: value.origin.trim(),
-      destination: value.destination.trim(),
-      status: value.status,
-      priority: value.priority,
-      eta: value.eta,
-      weightKg: value.weightKg,
-      customerName: value.customerName.trim(),
-      assignedDriver: value.assignedDriver.trim(),
-      notes: value.notes.trim(),
-    };
-  }
 
-  private customerExistsValidator(): AsyncValidatorFn {
-    return (
-      control: AbstractControl
-    ): Observable<ValidationErrors | null> => {
-      const customerName = String(control.value ?? '').trim();
+      origin:
+        value.origin.trim(),
 
-      if (!customerName) {
-        return of(null);
-      }
+      destination:
+        value.destination.trim(),
 
-      return of(customerName).pipe(
-        debounceTime(300),
-        distinctUntilChanged(),
+      status:
+        value.status,
 
-        switchMap((name) =>
-          this.http.get<{ exists: boolean }>(
-            '/api/customers/check',
-            {
-              params: { name },
-            }
-          )
-        ),
+      priority:
+        value.priority,
 
-        map((response) =>
-          response.exists
-            ? null
-            : { unknownCustomer: true }
-        ),
+      eta:
+        value.eta,
 
-        catchError(() =>
-          of({
-            unknownCustomer: true,
-          })
-        )
-      );
+      weightKg:
+        value.weightKg,
+
+      customerName:
+        value.customerName.trim(),
+
+      assignedDriver:
+        value.assignedDriver.trim(),
+
+      notes:
+        value.notes.trim(),
     };
   }
 }

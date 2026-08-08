@@ -2,196 +2,524 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  inject,
   OnInit,
-  signal,
   computed,
+  inject,
+  signal,
 } from '@angular/core';
+
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
+import {
+  HttpClient,
+} from '@angular/common/http';
+
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink,
+} from '@angular/router';
+
 import {
   Customer,
   Shipment,
   ShipmentEvent,
   ShipmentsService,
 } from '@ops/data-access';
-import { PageHeader, Spinner, StatusBadge, ConfirmDialogComponent, ConfirmDialogData } from '@ops/ui';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { forkJoin } from 'rxjs';
+
+import {
+  ConfirmDialogComponent,
+  ConfirmDialogData,
+  PageHeader,
+  Spinner,
+  StatusBadge,
+} from '@ops/ui';
+
+import {
+  catchError,
+  forkJoin,
+  of,
+  switchMap,
+} from 'rxjs';
+
+import {
+  takeUntilDestroyed,
+} from '@angular/core/rxjs-interop';
 
 @Component({
-  selector: 'ops-shipment-detail-page',
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector:
+    'ops-shipment-detail-page',
+
+  standalone: true,
+
   imports: [
-    CommonModule, 
-    RouterLink, 
-    PageHeader, 
-    Spinner, 
+    CommonModule,
+    RouterLink,
+    PageHeader,
+    Spinner,
     StatusBadge,
-    ConfirmDialogComponent // ✅ Import the dialog
+    ConfirmDialogComponent,
   ],
-  templateUrl: './shipment-detail.page.html',
-  styleUrl: './shipment-detail.page.scss',
+
+  templateUrl:
+    './shipment-detail.page.html',
+
+  styleUrl:
+    './shipment-detail.page.scss',
+
+  changeDetection:
+    ChangeDetectionStrategy.OnPush,
 })
-export class ShipmentDetailPage implements OnInit {
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly http = inject(HttpClient);
-  private readonly destroyRef = inject(DestroyRef);
-  protected readonly shipmentsService = inject(ShipmentsService);
+export class ShipmentDetailPage
+  implements OnInit {
 
-  protected readonly shipment = signal<Shipment | null>(null);
-  protected readonly customer = signal<Customer | null>(null);
-  protected readonly events = signal<ShipmentEvent[]>([]);
-  protected readonly loading = signal(true);
-  protected readonly error = signal<string | null>(null);
-  protected readonly isDeleting = signal(false);
+  private readonly route =
+    inject(ActivatedRoute);
 
-  protected readonly showConfirmDialog = signal(false);
-  protected readonly confirmDialogData = signal<ConfirmDialogData | null>(null);
+  private readonly router =
+    inject(Router);
 
-  private readonly _currentIndex = signal(-1);
-  protected readonly hasPrevious = computed(() => this._currentIndex() > 0);
-  protected readonly hasNext = computed(() => {
-    const idx = this._currentIndex();
-    const total = this.shipmentsService.shipments().length;
-    return idx >= 0 && idx < total - 1;
-  });
+  private readonly http =
+    inject(HttpClient);
+
+  private readonly destroyRef =
+    inject(DestroyRef);
+
+  protected readonly shipmentsService =
+    inject(ShipmentsService);
+
+  /*
+   * Page state
+   */
+  protected readonly shipment =
+    signal<Shipment | null>(null);
+
+  protected readonly customer =
+    signal<Customer | null>(null);
+
+  protected readonly events =
+    signal<ShipmentEvent[]>([]);
+
+  protected readonly loading =
+    signal(true);
+
+  protected readonly loadingRelatedData =
+    signal(false);
+
+  protected readonly isDeleting =
+    signal(false);
+
+  protected readonly error =
+    signal<string | null>(null);
+
+  protected readonly relatedDataError =
+    signal<string | null>(null);
+
+  /*
+   * Confirmation dialog state
+   */
+  protected readonly showConfirmDialog =
+    signal(false);
+
+  protected readonly confirmDialogData =
+    signal<ConfirmDialogData | null>(
+      null
+    );
+
+  /*
+   * Navigation state
+   */
+  private readonly currentIndex =
+    signal(-1);
+
+  protected readonly hasPrevious =
+    computed(
+      () =>
+        this.currentIndex() > 0
+    );
+
+  protected readonly hasNext =
+    computed(() => {
+      const index =
+        this.currentIndex();
+
+      const total =
+        this.shipmentsService
+          .shipments()
+          .length;
+
+      return (
+        index >= 0 &&
+        index < total - 1
+      );
+    });
 
   ngOnInit(): void {
+    this.listenForRouteChanges();
+    this.listenForShipmentUpdates();
+  }
+
+  private listenForRouteChanges(): void {
     this.route.paramMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
       .subscribe(() => {
         this.loadShipmentDetail();
       });
-
-    this.listenForUpdates();
   }
 
   private loadShipmentDetail(): void {
-    const id = this.route.snapshot.paramMap.get('id');
+    const id =
+      this.route.snapshot.paramMap.get(
+        'id'
+      );
+
     if (!id) {
-      this.error.set('Shipment ID not found');
+      this.error.set(
+        'Shipment ID not found.'
+      );
+
       this.loading.set(false);
+
       return;
     }
 
     this.loading.set(true);
     this.error.set(null);
+    this.relatedDataError.set(null);
+
+    this.customer.set(null);
+    this.events.set([]);
 
     this.shipmentsService
       .getShipmentById(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (shipment) => {
-          this.shipment.set(shipment);
-          this.updateCurrentIndex(shipment.id);
+      .pipe(
+        switchMap((shipment) => {
+          this.shipment.set(
+            shipment
+          );
 
-          forkJoin({
-            customers: this.http.get<Customer[]>('/api/customers'),
-            events: this.http.get<ShipmentEvent[]>(
-              `/api/shipments/${shipment.id}/events`
-            ),
-          })
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe({
-              next: ({ customers, events }) => {
-                const foundCustomer = customers.find(
-                  (c) => c.id === shipment.customerId
-                );
-                this.customer.set(foundCustomer || null);
-                this.events.set(events);
-                this.loading.set(false);
-              },
-              error: (err) => {
-                console.error('Failed to load customer/events:', err);
-                this.error.set('Failed to load additional details');
-                this.loading.set(false);
-              },
-            });
-        },
-        error: (err) => {
-          console.error('Failed to load shipment:', err);
-          this.error.set('Failed to load shipment details');
+          this.updateCurrentIndex(
+            shipment.id
+          );
+
+          this.loadingRelatedData.set(
+            true
+          );
+
+          return forkJoin({
+            customers:
+              this.http.get<Customer[]>(
+                '/api/customers'
+              ),
+
+            events:
+              this.http.get<ShipmentEvent[]>(
+                `/api/shipments/${shipment.id}/events`
+              ),
+          }).pipe(
+            catchError(() => {
+              this.relatedDataError.set(
+                'Some additional shipment details could not be loaded.'
+              );
+
+              return of({
+                customers: [],
+                events: [],
+              });
+            })
+          );
+        }),
+
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
+      .subscribe({
+        next: ({
+          customers,
+          events,
+        }) => {
+          const current =
+            this.shipment();
+
+          if (!current) {
+            return;
+          }
+
+          const foundCustomer =
+            customers.find(
+              (customer) =>
+                customer.id ===
+                current.customerId
+            ) ?? null;
+
+          this.customer.set(
+            foundCustomer
+          );
+
+          this.events.set(
+            events
+          );
+
+          this.loadingRelatedData.set(
+            false
+          );
+
           this.loading.set(false);
         },
+
+        error: () => {
+          this.loadingRelatedData.set(
+            false
+          );
+
+          this.loading.set(false);
+
+          this.error.set(
+            'Unable to load shipment details. Please try again.'
+          );
+        },
       });
   }
 
-  private listenForUpdates(): void {
+  private listenForShipmentUpdates(): void {
     this.shipmentsService.updates$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((updated) => {
-        const current = this.shipment();
-        if (current && updated.id === current.id) {
-          this.shipment.set(updated);
+      .pipe(
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
+      .subscribe(
+        (updatedShipment) => {
+          const current =
+            this.shipment();
+
+          if (
+            current &&
+            updatedShipment.id ===
+              current.id
+          ) {
+            this.shipment.set(
+              updatedShipment
+            );
+
+            this.updateCurrentIndex(
+              updatedShipment.id
+            );
+          }
         }
-      });
+      );
   }
 
-  private updateCurrentIndex(shipmentId: string): void {
-    const all = this.shipmentsService.shipments();
-    const idx = all.findIndex((s) => s.id === shipmentId);
-    this._currentIndex.set(idx);
+  private updateCurrentIndex(
+    shipmentId: string
+  ): void {
+    const shipments =
+      this.shipmentsService
+        .shipments();
+
+    const index =
+      shipments.findIndex(
+        (shipment) =>
+          shipment.id ===
+          shipmentId
+      );
+
+    this.currentIndex.set(
+      index
+    );
   }
 
-  goToNeighbour(offset: number): void {
-    const all = this.shipmentsService.shipments();
-    const targetIdx = this._currentIndex() + offset;
+  protected goToNeighbour(
+    offset: number
+  ): void {
+    const shipments =
+      this.shipmentsService
+        .shipments();
 
-    if (targetIdx < 0 || targetIdx >= all.length) {
+    const targetIndex =
+      this.currentIndex() +
+      offset;
+
+    if (
+      targetIndex < 0 ||
+      targetIndex >=
+        shipments.length
+    ) {
       return;
     }
 
-    const neighbour = all[targetIdx];
-    if (neighbour) {
-      this.router.navigate(['/shipments', neighbour.id]);
+    const neighbour =
+      shipments[targetIndex];
+
+    if (!neighbour) {
+      return;
     }
+
+    this.router.navigate([
+      '/shipments',
+      neighbour.id,
+    ]);
   }
 
-  deleteShipment(): void {
-    const current = this.shipment();
-    if (!current) return;
+  /*
+   * Open confirmation dialog.
+   */
+  protected deleteShipment(): void {
+    const current =
+      this.shipment();
+
+    if (
+      !current ||
+      this.isDeleting()
+    ) {
+      return;
+    }
 
     this.confirmDialogData.set({
-      title: 'Delete Shipment',
-      message: `Are you sure you want to delete shipment <strong>${current.reference}</strong>? This action cannot be undone.`,
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
-      danger: true
+      title:
+        'Delete Shipment',
+
+      message:
+        `Are you sure you want to delete shipment <strong>${current.reference}</strong>? This action cannot be undone.`,
+
+      confirmText:
+        'Delete',
+
+      cancelText:
+        'Cancel',
+
+      danger: true,
     });
-    this.showConfirmDialog.set(true);
-  }
-  onConfirmDelete(): void {
-    this.showConfirmDialog.set(false);
-    const current = this.shipment();
-    if (current) {
-      this.isDeleting.set(true);
-      this.shipmentsService.deleteShipment(current.id);
-    }
-  }
-  onCancelDelete(): void {
-    this.showConfirmDialog.set(false);
+
+    this.showConfirmDialog.set(
+      true
+    );
   }
 
-  retry(): void {
+  /*
+   * User confirmed deletion.
+   */
+  protected onConfirmDelete(): void {
+    const current =
+      this.shipment();
+
+    if (
+      !current ||
+      this.isDeleting()
+    ) {
+      return;
+    }
+
+    this.showConfirmDialog.set(
+      false
+    );
+
+    this.isDeleting.set(true);
+    this.error.set(null);
+
+    this.shipmentsService
+      .deleteShipment(
+        current.id
+      )
+      .pipe(
+        takeUntilDestroyed(
+          this.destroyRef
+        )
+      )
+      .subscribe({
+        next: () => {
+          this.isDeleting.set(
+            false
+          );
+
+          this.router.navigate([
+            '/shipments',
+          ]);
+        },
+
+        error: () => {
+          this.isDeleting.set(
+            false
+          );
+
+          this.error.set(
+            'Unable to delete the shipment. Please try again.'
+          );
+        },
+      });
+  }
+
+  /*
+   * User cancelled deletion.
+   */
+  protected onCancelDelete(): void {
+    this.showConfirmDialog.set(
+      false
+    );
+
+    this.confirmDialogData.set(
+      null
+    );
+  }
+
+  protected retry(): void {
     this.loadShipmentDetail();
   }
 
-  formatDate(iso: string | undefined | null): string {
-    if (!iso) return '—';
-    return new Date(iso).toLocaleString(undefined, {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+  protected trackEvent(
+    index: number,
+    event: ShipmentEvent
+  ): string | number {
+    return event.id ?? index;
   }
 
-  formatWeight(kg: number | undefined | null): string {
-    if (kg === undefined || kg === null) return '—';
-    return kg >= 1000 ? (kg / 1000).toFixed(1) + ' t' : kg + ' kg';
+  protected formatDate(
+    iso: string | null | undefined
+  ): string {
+    if (!iso) {
+      return '—';
+    }
+
+    const date =
+      new Date(iso);
+
+    if (
+      Number.isNaN(
+        date.getTime()
+      )
+    ) {
+      return '—';
+    }
+
+    return date.toLocaleString(
+      undefined,
+      {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }
+    );
+  }
+
+  protected formatWeight(
+    kg: number | null | undefined
+  ): string {
+    if (
+      kg === null ||
+      kg === undefined
+    ) {
+      return '—';
+    }
+
+    return kg >= 1000
+      ? `${(kg / 1000).toFixed(1)} t`
+      : `${kg} kg`;
   }
 }

@@ -1,8 +1,24 @@
-import { computed, inject, Injectable, signal } from '@angular/core';
+import {
+  computed,
+  inject,
+  Injectable,
+  signal,
+} from '@angular/core';
+
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, Subject, tap } from 'rxjs';
-import { Shipment, ShipmentStatus } from './models';
+
+import {
+  Observable,
+  Subject,
+  of,
+  tap,
+} from 'rxjs';
+
+import {
+  Shipment,
+  ShipmentStatus,
+} from './models';
 
 export interface StatusConfig {
   label: string;
@@ -10,110 +26,328 @@ export interface StatusConfig {
   fg: string;
 }
 
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root',
+})
 export class ShipmentsService {
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
+  private readonly _shipments =
+    signal<Shipment[]>([]);
 
-  private readonly _shipments = signal<Shipment[]>([]);
-  readonly shipments = this._shipments.asReadonly();
-  readonly totalCount = computed(() => this._shipments().length);
-  readonly delayedCount = computed(
-    () => this._shipments().filter((s) => s.status === 'delayed').length
+  readonly shipments =
+    this._shipments.asReadonly();
+
+  readonly totalCount = computed(
+    () => this._shipments().length
   );
-  readonly updates$ = new Subject<Shipment>();
 
-  private readonly detailCache = new Map<string, Shipment>();
+  readonly delayedCount = computed(
+    () =>
+      this._shipments().filter(
+        (shipment) =>
+          shipment.status === 'delayed'
+      ).length
+  );
 
-  private readonly _loading = signal(false);
+  readonly updates$ =
+    new Subject<Shipment>();
 
-  readonly loading = this._loading.asReadonly();
+  private readonly detailCache =
+    new Map<string, Shipment>();
+
+  private readonly _loading =
+    signal(false);
+
+  readonly loading =
+    this._loading.asReadonly();
 
   private _allShipments: Shipment[] = [];
 
   loadShipments(): void {
     this._loading.set(true);
+
     this.http
-      .get<Shipment[]>('/api/shipments')
+      .get<Shipment[]>(
+        '/api/shipments'
+      )
       .subscribe({
-        next: (list) => {
-          this._shipments.set(list);
-          this._allShipments = list;
+        next: (shipments) => {
+          this._allShipments =
+            shipments;
+
+          this._shipments.set(
+            shipments
+          );
+
+          this.cacheShipments(
+            shipments
+          );
+
           this._loading.set(false);
         },
+
         error: () => {
           this._loading.set(false);
-        }
+        },
       });
   }
 
-  getShipments(query: { q?: string; status?: string }): Observable<Shipment[]> {
-    const params: Record<string, string> = {};
-    if (query.q) params['q'] = query.q;
-    if (query.status) params['status'] = query.status;
-    return this.http.get<Shipment[]>('/api/shipments', { params });
+  getShipments(
+    query: {
+      q?: string;
+      status?: string;
+    }
+  ): Observable<Shipment[]> {
+    const params: Record<
+      string,
+      string
+    > = {};
+
+    const search =
+      query.q?.trim();
+
+    if (search) {
+      params['q'] = search;
+    }
+
+    if (query.status) {
+      params['status'] =
+        query.status;
+    }
+
+    return this.http.get<Shipment[]>(
+      '/api/shipments',
+      { params }
+    );
   }
 
-  searchShipments(query: string): void {
-    if (!query || query.trim() === '') {
-      this._shipments.set(this._allShipments);
+  searchShipments(
+    query: string
+  ): void {
+    const normalizedQuery =
+      query
+        .trim()
+        .toLowerCase();
+
+    if (!normalizedQuery) {
+      this._shipments.set(
+        this._allShipments
+      );
+
       return;
     }
 
-    const searchTerm = query.toLowerCase().trim();
-    const filtered = this._allShipments.filter(shipment =>
-      shipment.reference.toLowerCase().includes(searchTerm) ||
-      shipment.origin.toLowerCase().includes(searchTerm) ||
-      shipment.destination.toLowerCase().includes(searchTerm) ||
-      shipment.customerName.toLowerCase().includes(searchTerm)
+    const filtered =
+      this._allShipments.filter(
+        (shipment) =>
+          shipment.reference
+            .toLowerCase()
+            .includes(
+              normalizedQuery
+            ) ||
+
+          shipment.origin
+            .toLowerCase()
+            .includes(
+              normalizedQuery
+            ) ||
+
+          shipment.destination
+            .toLowerCase()
+            .includes(
+              normalizedQuery
+            ) ||
+
+          shipment.customerName
+            .toLowerCase()
+            .includes(
+              normalizedQuery
+            )
+      );
+
+    this._shipments.set(
+      filtered
     );
-
-    this._shipments.set(filtered);
   }
-  getShipmentById(id: string): Observable<Shipment> {
-    const cached = this.detailCache.get(id);
+
+  getShipmentById(
+    id: string
+  ): Observable<Shipment> {
+    const cached =
+      this.detailCache.get(id);
+
     if (cached) {
-      return new Observable<Shipment>((sub) => {
-        sub.next(cached);
-        sub.complete();
-      });
+      return of(cached);
     }
+
     return this.http
-      .get<Shipment>(`/api/shipments/${id}`)
-      .pipe(tap((s) => this.detailCache.set(id, s)));
+      .get<Shipment>(
+        `/api/shipments/${id}`
+      )
+      .pipe(
+        tap((shipment) => {
+          this.detailCache.set(
+            shipment.id,
+            shipment
+          );
+        })
+      );
   }
 
-  updateShipment(id: string, payload: Partial<Shipment>): Observable<Shipment> {
-    return this.http.put<Shipment>(`/api/shipments/${id}`, payload);
+  updateShipment(
+    id: string,
+    payload: Partial<Shipment>
+  ): Observable<Shipment> {
+    return this.http
+      .put<Shipment>(
+        `/api/shipments/${id}`,
+        payload
+      )
+      .pipe(
+        tap((shipment) => {
+          this.updateLocalState(
+            shipment
+          );
+        })
+      );
   }
 
-  markDelivered(shipment: Shipment): void {
-    shipment.status = 'delivered';
-    shipment.lastUpdated = new Date().toISOString();
-    this._shipments.set(this._shipments());
-    this.updates$.next(shipment);
+  markDelivered(
+    shipment: Shipment
+  ): void {
+    const updatedShipment: Shipment = {
+      ...shipment,
+      status: 'delivered',
+      lastUpdated:
+        new Date().toISOString(),
+    };
+
+    this.updateLocalState(
+      updatedShipment
+    );
   }
 
 
-  deleteShipment(id: string): void {
-    this.http.delete(`/api/shipments/${id}`).subscribe(() => {
-      this._shipments.set(this._shipments().filter((s) => s.id !== id));
-      this.router.navigate(['/shipments']);
-    });
-  }
+deleteShipment(
+  id: string
+): Observable<void> {
+  return this.http
+    .delete<void>(
+      `/api/shipments/${id}`
+    )
+    .pipe(
+      tap(() => {
+        this.removeLocalShipment(id);
+      })
+    );
+}
 
-  statusConfig(status: ShipmentStatus): StatusConfig {
+  statusConfig(
+    status: ShipmentStatus
+  ): StatusConfig {
     switch (status) {
       case 'pending':
-        return { label: 'Pending', bg: '#fef3c7', fg: '#92400e' };
+        return {
+          label: 'Pending',
+          bg: '#fef3c7',
+          fg: '#92400e',
+        };
+
       case 'in-transit':
-        return { label: 'In transit', bg: '#dbeafe', fg: '#1e40af' };
+        return {
+          label: 'In transit',
+          bg: '#dbeafe',
+          fg: '#1e40af',
+        };
+
       case 'delivered':
-        return { label: 'Delivered', bg: '#d1fae5', fg: '#065f46' };
+        return {
+          label: 'Delivered',
+          bg: '#d1fae5',
+          fg: '#065f46',
+        };
+
       case 'delayed':
-        return { label: 'Delayed', bg: '#fee2e2', fg: '#991b1b' };
+        return {
+          label: 'Delayed',
+          bg: '#fee2e2',
+          fg: '#991b1b',
+        };
+
       case 'cancelled':
-        return { label: 'Cancelled', bg: '#e5e7eb', fg: '#374151' };
+        return {
+          label: 'Cancelled',
+          bg: '#e5e7eb',
+          fg: '#374151',
+        };
+
+      default:
+        return {
+          label: 'Unknown',
+          bg: '#f1f5f9',
+          fg: '#475569',
+        };
+    }
+  }
+
+  private updateLocalState(
+    shipment: Shipment
+  ): void {
+    this.detailCache.set(
+      shipment.id,
+      shipment
+    );
+    this._allShipments =
+      this._allShipments.map(
+        (current) =>
+          current.id === shipment.id
+            ? shipment
+            : current
+      );
+
+ 
+    this._shipments.update(
+      (shipments) =>
+        shipments.map(
+          (current) =>
+            current.id === shipment.id
+              ? shipment
+              : current
+        )
+    );
+
+    this.updates$.next(
+      shipment
+    );
+  }
+  private removeLocalShipment(
+    id: string
+  ): void {
+  
+    this.detailCache.delete(id);
+    this._allShipments =
+      this._allShipments.filter(
+        (shipment) =>
+          shipment.id !== id
+      );
+    this._shipments.update(
+      (shipments) =>
+        shipments.filter(
+          (shipment) =>
+            shipment.id !== id
+        )
+    );
+  }
+
+  private cacheShipments(
+    shipments: Shipment[]
+  ): void {
+    for (const shipment of shipments) {
+      this.detailCache.set(
+        shipment.id,
+        shipment
+      );
     }
   }
 }
