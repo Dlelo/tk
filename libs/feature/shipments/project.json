@@ -8,8 +8,18 @@
     "type:feature"
   ],
   "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
+  "test": {
+    "executor": "@nx/jest:jest",
+    "outputs": [
+      "{workspaceRoot}/coverage/libs/feature/shipments"
+    ],
+    "options": {
+      "jestConfig": "libs/feature/shipments/jest.config.ts",
+      "passWithNoTests": true
     }
+  },
+  "lint": {
+    "executor": "@nx/eslint:lint"
   }
+}
 }
