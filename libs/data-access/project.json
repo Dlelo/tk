@@ -7,9 +7,19 @@
   "tags": [
     "type:data-access"
   ],
-  "targets": {
-    "lint": {
-      "executor": "@nx/eslint:lint"
+ "targets": {
+  "test": {
+    "executor": "@nx/jest:jest",
+    "outputs": [
+      "{workspaceRoot}/coverage/libs/data-access"
+    ],
+    "options": {
+      "jestConfig": "libs/data-access/jest.config.ts",
+      "passWithNoTests": true
     }
+  },
+  "lint": {
+    "executor": "@nx/eslint:lint"
   }
+}
 }
